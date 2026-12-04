@@ -17,22 +17,22 @@ caption: fitted singularity {date} (95%: {low} – {high})
 captionLeft: {left} before the fitted singularity (95%: {low} – {high})
 # The build reads the two tables below and fits them: tools/horizon-fit.mjs
 # describes the fit, and site/src/horizon.js draws both charts. The
-# AECI–horizon map comes out as Nikola Jurkovic's
+# AECI–horizon map is the least-squares line through the Claude models with
+# both values, as Nikola Jurkovic's was
 # (x.com/nikolaj2030/status/2118777653981507716). The analysis behind the
 # figure is in docs/horizons/; `python docs/horizons/series.py` checks this
-# table against METR's file and the AECI readings it was made from.
+# table against METR's file and Anthropic's chart data (series.v11_dec4).
 #
-# Intervals are METR's 95%: horizons from METR's file, AECI read off the
-# whiskers of METR's chart (3.5 Sonnet is the AECI anchor and has none).
-# Dates are public releases, except internal checkpoints, which take the date
-# METR's AECI chart gives them (when most Anthropic staff could use them). The
-# early Mythos Preview checkpoint is one: METR's horizon file gives it the
-# public Mythos Preview release, 7 April 2026. Fable 5.2's system card shows
-# Model 3 is Fable 5.2 before release and Model 4 an unreleased internal
-# research model; Model 2 Early and Model 2 are unidentified
-# (docs/horizons/series.py, PAIRINGS).
+# Horizons and their 95% intervals are METR's v1.1. AECI is Anthropic's
+# 4 December fit, which gives no intervals, so a converted point's interval
+# is the map's. OpenAI's models carry no AECI here: every model with both
+# values enters the map, which converts only Claude models. Dates are public
+# releases, except AECI-only models, which take the internal-release date
+# Anthropic's chart gives them, and the early Mythos Preview checkpoint, which
+# has no AECI there and keeps the date METR's AECI chart gave it (METR's
+# horizon file gives it the public Mythos Preview release, 7 April 2026).
 ---
-Measured: [METR v1.1](https://metr.org/time-horizons/), to April 2026. AECI: [METR’s 5 November 2026 scores](https://metr.org/blog/2026-11-05-anthropic-ai-rd-acceleration-assessment/). Inspired by [Benjamin Todd’s chart](https://x.com/ben_j_todd/status/2119787039210049930) of 9 November. Fits by Claude.
+Measured: [METR v1.1](https://metr.org/time-horizons/), to April 2026. AECI: [Anthropic’s 4 December 2026 scores](https://www.anthropic.com/research/measuring-capabilities-pacing-frontier). Inspired by [Benjamin Todd’s chart](https://x.com/ben_j_todd/status/2119787039210049930) of 9 November. Fits by Claude.
 
 | Model | Date | Horizon (min) | Horizon 95% | AECI | AECI 95% |
 | --- | --- | --- | --- | --- | --- |
@@ -42,27 +42,28 @@ Measured: [METR v1.1](https://metr.org/time-horizons/), to April 2026. AECI: [ME
 | GPT-4 | 2023-03-14 | 3.987 | 1.933–7.995 | | |
 | GPT-4 Turbo | 2023-11-06 | 4.045 | 1.867–8.443 | | |
 | GPT-4o | 2024-05-13 | 6.991 | 4.001–12.91 | | |
-| Claude 3.5 Sonnet | 2024-06-20 | 11.4 | 5.49–22.38 | 130.00 | |
+| Claude 3.5 Sonnet | 2024-06-20 | 11.4 | 5.49–22.38 | 130.0 | |
 | o1-preview | 2024-09-12 | 20.33 | 11.72–33.38 | | |
-| Claude 3.5 Sonnet (Oct 2024) | 2024-10-22 | 20.52 | 10.14–40.82 | 133.20 | 127.4–136.9 |
+| Claude 3.5 Sonnet (Oct 2024) | 2024-10-22 | 20.52 | 10.14–40.82 | 132.9 | |
 | o1 | 2024-12-05 | 38.83 | 21.16–64.95 | | |
-| Claude 3.7 Sonnet | 2025-02-24 | 60.39 | 33.01–104.2 | 141.71 | 138.0–143.6 |
+| Claude 3.7 Sonnet | 2025-02-24 | 60.39 | 33.01–104.2 | 140.5 | |
 | o3 | 2025-04-16 | 119.7 | 74.62–190.9 | | |
 | GPT-5 | 2025-08-07 | 203 | 112.6–405.6 | | |
 | Gemini 3 Pro | 2025-11-18 | 224.3 | 139.6–379.2 | | |
-| Claude Opus 4.5 | 2025-11-24 | 293 | 161.7–623.7 | 152.32 | 148.4–155.0 |
+| Claude Opus 4.5 | 2025-11-24 | 293 | 161.7–623.7 | 151.8 | |
 | GPT-5.2 | 2025-12-11 | 352.2 | 198.1–815.2 | | |
-| Claude Opus 4.6 | 2026-02-05 | 718.8 | 316.7–3634 | 157.26 | 153.1–160.5 |
-| Mythos Preview (early) | 2026-02-24 | 1045 | 508.9–3304 | 162.32 | 154.3–169.5 |
-| Mythos Preview | 2026-04-01 | | | 165.65 | 159.9–172.7 |
-| Mythos 5 | 2026-06-01 | | | 168.60 | 162.5–177.1 |
-| Model 2 Early | 2026-07-10 | | | 171.75 | 165.0–181.9 |
-| Model 2 | 2026-08-07 | | | 174.04 | 166.7–185.7 |
-| Model 3 Early | 2026-09-09 | | | 176.36 | 169.0–188.9 |
-| Model 3 | 2026-09-22 | | | 176.96 | 169.2–190.6 |
-| Model 4 | 2026-09-25 | | | 178.63 | 170.6–192.8 |
+| Claude Opus 4.6 | 2026-02-05 | 718.8 | 316.7–3634 | 157.6 | |
+| Mythos Preview (early) | 2026-02-24 | 1045 | 508.9–3304 | | |
+| Mythos Preview | 2026-04-01 | | | 168.0 | |
+| Claude Fable 5 | 2026-06-01 | | | 169.9 | |
+| Claude Opus 5 | 2026-07-17 | | | 170.7 | |
+| Internal model Aug 2026 | 2026-08-07 | | | 175.8 | |
+| Claude Opus 5.5 | 2026-09-09 | | | 177.4 | |
+| Claude Fable 5.2 | 2026-09-22 | | | 179.4 | |
+| Internal model Sep 2026 | 2026-09-25 | | | 181.8 | |
+| Internal model Nov 2026 | 2026-11-10 | | | 186.3 | |
 
 | Calibration only | Date | Horizon (min) | Horizon 95% | AECI | AECI 95% |
 | --- | --- | --- | --- | --- | --- |
-| Claude 3 Opus | 2024-03-04 | 3.952 | 1.706–8.765 | 124.72 | 117.8–127.5 |
-| Claude Opus 4 | 2025-05-22 | 100.4 | 59.99–163.5 | 144.79 | 140.8–147.1 |
+| Claude 3 Opus | 2024-03-04 | 3.952 | 1.706–8.765 | 124.2 | |
+| Claude Opus 4 | 2025-05-22 | 100.4 | 59.99–163.5 | 143.5 | |

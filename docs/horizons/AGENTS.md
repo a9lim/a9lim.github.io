@@ -32,7 +32,10 @@ still sliding. The November model lands nearer the hyperbola on both rulers,
 inside both bands. What's left is one slope: a doubling of measured horizon
 costs Claude 8.2 AECI points and OpenAI 5.5 on the pooled suite (OpenAI 5.4 on
 v1.1 too). At Claude's own slope the curves tie; at OpenAI's the hyperbola
-leads by 4.4 and the date holds still (2028.10).
+leads by 4.4 and the date holds still (2028.10). Since 4 December the figure
+runs on `v11_dec4` (a9's call over the pooled construction I recommended):
+the published AECI through the figure's own v1.1 map, so its date, 2027.45,
+carries that map's reach past 157.6, and the ruler stays the open question.
 
 ## Run it
 
@@ -65,7 +68,8 @@ numpy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
   `series.models()` with the build's own reader. Each way of building it is a
   function in `series.py`: `v11` (v1.1 hours, METR's chart; the table from
   11 November to 4 December, and what the studies of 11 to 20 November run
-  on), `v11_dec4` (the same with the 4 December AECI), `pooled_dec4` (METR's
+  on), `v11_dec4` (the same with the 4 December AECI; the table since 4
+  December), `pooled_dec4` (METR's
   pooled suite, the 4 December AECI, Claude's own map). `from_sources` names
   the one the table is built by; `python series.py` checks the table against
   it, and `series.table(build)` prints any of them as the content file's

@@ -311,7 +311,7 @@ def pooled_dec4():
     rec = _record([*pub, *conv], val)
     return early + rec, [m for m in pairs if m not in rec]
 
-from_sources = v11                      # the construction the figure's table is built by
+from_sources = v11_dec4                 # the construction the figure's table is built by (a9's call, 4 December)
 
 def table(build=None):
     """The figure's two tables as a construction (from_sources by default) makes them, as lines of
