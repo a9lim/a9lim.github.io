@@ -12,30 +12,16 @@ https://metr.org/blog/2026-11-20-q4-2026-capability-update/.
 
 opus, 2026-11-20 (claude-opus-5-5)
 """
-import json, os, sys
+import os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from series import AECI, TH, WHISKER, REGISTRY, METR, V11 as V11KEY, CHART as CHARTCOL, names, models, row, yr, day
+from series import (AECI, TH, WHISKER, REGISTRY, METR, V11 as V11KEY, CHART as CHARTCOL, names, v11, row, yr, day,
+                    metr_panels as panels, metr_horizons as horizons, L2, POOLED)
 from fit import compare, drift, fit_horizons, FITS, aicc, r2, loo, t975, hyp_at, dexp_at
 
-J = os.path.join(HERE, 'data', 'metr-2026-11-20', 'json')
-def panels(key):
-    """Each panel's tables, by name, from one of the post's datasets."""
-    d = json.load(open(os.path.join(J, key + '.json')))
-    out = []
-    for p in d['panels']:
-        tabs = {}
-        for t in p['tables']: tabs.setdefault(t['name'], t['rows'])
-        out.append((p.get('title'), tabs))
-    return out
-L2 = lambda minutes: float(np.log2(minutes / 60))
-def horizons(rows, series=None):
-    """METR's model rows -> {model: (decimal year, (log2 h, low, high))}."""
-    return {r['model']: (yr(r['released']), (L2(r['horizon_minutes']), L2(r['horizon_minutes_low_95']), L2(r['horizon_minutes_high_95'])))
-            for r in rows if series is None or r.get('series') == series}
 hrs = lambda v: f'{2 ** v:,.0f} h' if 2 ** v >= 100 else f'{2 ** v:.3g} h'
 
-COMB = horizons(panels('cad6b5d98261f80c')[0][1]['models'])                         # Figure 10: TH1.1 and TH2 pooled
+COMB = POOLED                                                                       # Figure 10: TH1.1 and TH2 pooled
 SEP_ROWS = panels('8835b7b420aed38c')[0][1]['models']                               # Figure 11: the task sets apart
 SEP = {s: horizons(SEP_ROWS, s) for s in ('TH1.1', 'TH2 (Verifiable)', 'MirrorCode')}
 SCEN = {title: horizons(tabs['models']) for title, tabs in panels('d2d1f05c433c83d2')}   # Figure 25: longer time estimates
@@ -72,7 +58,7 @@ print(f"  pooled minus v1.1 below 5 h (GPT-4o, o1, GPT-5, Opus 4.5): mean {np.me
       f"{COMB['Claude Opus 4.6'][1][0] - TH11['claude_opus_4_6_inspect'][1][0]:+.2f}")
 
 # ======================================================================================================== 2. the map
-S, CAL = models()
+S, CAL = v11()
 pairs = [m for m in [*S, *CAL] if m['th'] and m['aeci']]
 b0, b1, b1se, bsd = line([m['aeci'][0] - 150 for m in pairs], [m['th'][0] for m in pairs])
 print(f"\n=== 2. The figure's map (v1.1, {len(pairs)} Claude models to AECI {max(m['aeci'][0] for m in pairs):.1f}): "

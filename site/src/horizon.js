@@ -17,6 +17,8 @@ import { homeReady } from './home.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const T0 = 2019;
+// The date axes end at 2028, or past the fitted singularity once it falls later.
+const T_END = Math.max(2028, Math.ceil(HORIZON.views.hours.hyperbolic.ts + 0.25));
 const POINTS = HORIZON.points;
 const MAP = HORIZON.map;
 
@@ -26,12 +28,15 @@ const MAP = HORIZON.map;
 // on the map sits at the same height in both.
 const toHours = (a) => MAP.b0 + MAP.b1 * (a - 150);
 const toAeci = (h) => 150 + (h - MAP.b0) / MAP.b1;
-const AECI_TICKS = [80, 100, 120, 140, 160, 180, 200, 220, 240];
+// The AECI axis runs to 240 and down from 80 in steps of 20 until it holds
+// every model's AECI-view value, so a flatter map never drops the oldest off it.
+const AECI_LOW = Math.min(80, 20 * Math.floor((Math.min(...HORIZON.views.aeci.points.map((p) => p[0])) - 6) / 20));
+const AECI_TICKS = Array.from({ length: (240 - AECI_LOW) / 20 + 1 }, (_, i) => AECI_LOW + 20 * i);
 // Weeks and years of work time (40 h, 2,000 h), the unit METR's horizons are in.
 const HOUR_TICKS = [1 / 3600, 1 / 60, 1, 40, 2000, 200000];
 const Y = {
-    aeci: { dom: [80, 240], title: 'axisAeci', ticks: () => AECI_TICKS.map((a) => [a, String(a)]) },
-    hours: { dom: [toHours(80), toHours(240)], title: 'axisHorizon', ticks: () => HOUR_TICKS.map((h, i) => [Math.log2(h), u().ticks[i]]) },
+    aeci: { dom: [AECI_LOW, 240], title: 'axisAeci', ticks: () => AECI_TICKS.map((a) => [a, String(a)]) },
+    hours: { dom: [toHours(AECI_LOW), toHours(240)], title: 'axisHorizon', ticks: () => HOUR_TICKS.map((h, i) => [Math.log2(h), u().ticks[i]]) },
 };
 
 function curves(view) {
@@ -45,7 +50,7 @@ function curves(view) {
 // x: calendar date, or log time left before this view's fitted singularity.
 function xAxis(mode, ts) {
     return mode === 'lin'
-        ? { dom: [2019, 2028], of: (t) => t, inv: (v) => v }
+        ? { dom: [2019, T_END], of: (t) => t, inv: (v) => v }
         : { dom: [1, Math.log10(0.25)], of: (t) => Math.log10(ts - t), inv: (v) => ts - 10 ** v };
 }
 
@@ -341,11 +346,11 @@ function singStrip(g, L, P, lowOf, highOf, o) {
 const pathOf = (pts) => pts.length > 1 ? 'M' + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') : '';
 const finite = ([x, y]) => Number.isFinite(x) && Number.isFinite(y);
 
-// Dates for drawing the fits under any view: even through 2019–2028 for the
+// Dates for drawing the fits under any view: even through 2019–T_END for the
 // date axis, and log-spaced toward the singularity for the log axis.
 const FIT_DATES = (() => {
     const ts = HORIZON.views.hours.hyperbolic.ts, out = [];
-    for (let i = 0; i <= 480; i++) out.push(2017.5 + 10.5 * i / 480);
+    for (let i = 0; i <= 480; i++) out.push(2017.5 + (T_END - 2017.5) * i / 480);
     for (let i = 0; i <= 240; i++) out.push(ts - 10 ** (1 - 1.7 * i / 240));
     return out.sort((a, b) => a - b);
 })();
@@ -388,7 +393,7 @@ export function initHorizon() {
 
         const isLin = (l) => l.x === 'lin', isLog = (l) => l.x === 'log';
         const xTicks = [];
-        for (let yr = 2019; yr <= 2028; yr += narrow ? 2 : 1) xTicks.push({ g: yr, lab: narrow ? `’${String(yr).slice(2)}` : String(yr), show: isLin });
+        for (let yr = 2019; yr <= T_END; yr += narrow ? 2 : 1) xTicks.push({ g: yr, lab: narrow ? `’${String(yr).slice(2)}` : String(yr), show: isLin });
         for (const v of [8, 4, 2, 1, 0.5, 0.25]) xTicks.push({ g: (l) => S.get(l).ts - v, lab: f.yr(v), show: isLog });
         // a view's y ticks sit where the map puts them in the other view
         const yTicks = [];
@@ -597,7 +602,7 @@ function zooms() {
     while (jn > 0 && left[jn - 1] < NEAR_LEFT) jn--;
     const zoom = (j0, x0) => {
         const span = Math.ceil(Math.max(...left.slice(j0))) + 1, y0 = Math.ceil(x0);
-        return { x: [x0, 2028], date: [y0, y0 + span], left: [0, span] };
+        return { x: [x0, T_END], date: [y0, y0 + span], left: [0, span] };
     };
     return {
         far: zoom(0, Math.floor((AS_OF[0].t - 0.2) * 2) / 2),
@@ -616,7 +621,7 @@ function initRefits(now) {
     const date = { of: (t) => t, inv: (v) => v };
     // dates for each refit's step, denser where the last dives
     const STEPS = AS_OF.map((r, j) => {
-        const b = j + 1 < AS_OF.length ? AS_OF[j + 1].t : 2028;
+        const b = j + 1 < AS_OF.length ? AS_OF[j + 1].t : T_END;
         const out = [];
         for (let i = 0; i <= 64; i++) out.push(r.t + (b - r.t) * i / 64);
         for (let i = 0; i <= 60; i++) { const t = r.ts - 10 ** (-3 * i / 60); if (t > r.t && t < b) out.push(t); }
@@ -666,7 +671,7 @@ function initRefits(now) {
             }
         }
         const xTicks = [];
-        for (let yr = Math.ceil(Z.far.x[0]); yr <= 2028; yr++) {
+        for (let yr = Math.ceil(Z.far.x[0]); yr <= T_END; yr++) {
             xTicks.push({ g: yr, lab: narrow ? `’${String(yr).slice(2)}` : String(yr), show: (l) => !narrow || (yr - Math.ceil(Z[l.zoom].x[0])) % 2 === 0 });
         }
         drawAxes(svg, L, P, {

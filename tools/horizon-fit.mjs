@@ -29,9 +29,10 @@
 //    with its own bootstrap. Until AECI-only models arrive (April 2026) the
 //    hours view needs no map, so this runs back to the fifth model, the
 //    first that leaves the bootstrap two residuals to work with (with one,
-//    it reports a tight interval around a meaningless fit). Its profile runs
-//    to 1,000 years; an interval that reaches that far has no top, and its
-//    high is null.
+//    it reports a tight interval around a meaningless fit). A release whose
+//    converted models would need a map from fewer than three pairs released
+//    by then gets no refit. Its profile runs to 1,000 years; an interval that
+//    reaches that far has no top, and its high is null.
 //
 // fitRaw returns every number unrounded; fitHorizons rounds it for the site.
 
@@ -319,7 +320,7 @@ export function fitRaw(series, calibration, { B = 2000, seed = 20261111, views =
         }
         const converted = S.map((m) => !m.th);
         const P = pairs.filter((m) => m.t <= asof);
-        if (converted.some(Boolean) && P.length < 3) throw new Error(`horizon fit: as of ${S[k - 1].name}, converted models need a map with three pairs`);
+        if (converted.some(Boolean) && P.length < 3) continue; // no map yet for the converted models: no refit
         const MK = converted.some(Boolean) ? fitMap(P, RA) : null;
         const tk = S.map((m) => m.t);
         const y = S.map((m) => VIEWS.hours(m, MK && MK.map));

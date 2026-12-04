@@ -1,14 +1,17 @@
-"""The inputs, each read in one place: Epoch's data, AECI read off METR's chart, METR's v1.1 horizons, and the
-figure's own table (content/home/horizons.md, read by the site's reader). One registry names every model across them.
+"""The inputs, each read in one place: Epoch's data, AECI read off METR's chart, METR's v1.1 horizons, METR's pooled
+suite of 20 November, Anthropic's AECI of 4 December, and the figure's own table (content/home/horizons.md, read by the
+site's reader). One registry names every model across them.
 
     python series.py      # checks the figure's table against the sources it was made from, then prints the inputs
 
-The figure's series is the table: models() reads it. from_sources() rebuilds it from METR's file and the AECI
-readings, as a check on the table, not a second copy of it.
+The figure's series is the table: models() reads it. Each way of building it from the sources is a function here
+(v11, v11_dec4, pooled_dec4); from_sources names the one the figure uses, and python series.py checks the table
+against it. A check on the table, not a second copy of it.
 
 fable, 2026-11-11 (claude-fable-5-2). The AECI intervals and the chart dating of the early Mythos Preview
 checkpoint are Opus 5.5's, from building that figure the same day; the registry, the Epoch loader and reading the
-table, Opus 5.5 (claude-opus-5-5), 2026-11-20.
+table, Opus 5.5 (claude-opus-5-5), 2026-11-20; the pooled suite, the 4 December AECI and the constructions on them,
+Opus 5.5, 2026-12-04.
 """
 import csv, datetime as dt, json, os, re
 import numpy as np, yaml
@@ -82,6 +85,40 @@ for k, v in yaml.safe_load(open(D + 'benchmark_results_1_1.yaml'))['results'].it
                m['p50_horizon_length']['ci_low'], m['p50_horizon_length']['ci_high']))
 TH.sort()
 
+# ---- METR's pooled suite (TH1.1 and TH2 together), 20 November 2026: Figure 10's "Data" link in
+# https://metr.org/blog/2026-11-20-q4-2026-capability-update/. Public models, dated by public release. The post's other
+# datasets are read where a study uses them, through metr_panels.
+METR_DIR = D + os.path.join('metr-2026-11-20', 'json') + os.sep
+def metr_panels(key):
+    """Each panel's tables, by name, from one of the post's datasets: [(title, {table name: rows})]."""
+    out = []
+    for p in json.load(open(METR_DIR + key + '.json'))['panels']:
+        tabs = {}
+        for t in p['tables']: tabs.setdefault(t['name'], t['rows'])
+        out.append((p.get('title'), tabs))
+    return out
+L2 = lambda minutes: float(np.log2(minutes / 60))
+def metr_horizons(rows, series=None):
+    """METR's model rows -> {model: (decimal year, (log2 h, low, high))}."""
+    return {r['model']: (yr(r['released']), (L2(r['horizon_minutes']), L2(r['horizon_minutes_low_95']), L2(r['horizon_minutes_high_95'])))
+            for r in rows if series is None or r.get('series') == series}
+POOLED = metr_horizons(metr_panels('cad6b5d98261f80c')[0][1]['models'])
+
+# ---- Anthropic's AECI, 4 December 2026: the data behind Figure 2 of Jared Kaplan's "Measuring model capabilities for
+# pacing the frontier", https://www.anthropic.com/research/measuring-capabilities-pacing-frontier, cut from the chart
+# data embedded in the page (data/anthropic-2026-12-04/aeci.csv; the loss charts beside it). One fit, published to 0.1,
+# with no intervals. Claude models are scored at their best internal settings and dated at internal release (Claude 2 at
+# public release); OpenAI's at public settings. Its x is a decimal year over 365.25 days, which lands each Claude model on
+# the internal date METR's chart gives it. Series: ant the record released Claude models, oth other released Claude
+# models, int internal Claude models, oai OpenAI's record released models.
+def _dec4():
+    out = {}
+    for r in csv.DictReader(open(D + os.path.join('anthropic-2026-12-04', 'aeci.csv'))):
+        x = float(r['x']); d = dt.date(int(x), 1, 1) + dt.timedelta(days=round((x - int(x)) * 365.25))
+        out[r['label']] = (r['series'], yr(d), float(r['y']))
+    return out
+DEC4 = _dec4()                          # label -> (series, decimal year, AECI)
+
 # ---- the record series, as a9l.im's figure carries it (a9lim.github.io content/home/horizons.md)
 # AECI 95% intervals: the whiskers on METR's chart (bootstrap over benchmarks), as aeci_whiskers.py reads them.
 # 3.5 Sonnet is the scale's anchor and has none.
@@ -106,55 +143,60 @@ CARD = {   # name in the card: (AECI, global low, global high, local low, local 
 }
 
 # ---- one registry of names. A row per model the analyses name, in the spelling of each source:
-#   the figure's (and this check's) name | METR v1.1 key | METR's 20 November name | Epoch's name | AECI chart label
+#   the figure's (and this check's) name | METR v1.1 key | METR's 20 November name | Epoch's name | AECI chart label |
+#   Anthropic's 4 December label. Its GPT-4 is the June 2023 snapshot, not v1.1's March one, and its Opus 4.1 runs without
+#   thinking; neither is paired.
 REGISTRY = [
-    ('GPT-2', 'gpt2', None, None, None),
-    ('davinci-002', 'davinci_002', None, None, None),
-    ('GPT-3.5 Turbo Instruct', 'gpt_3_5_turbo_instruct', None, None, None),
-    ('GPT-4', 'gpt_4', 'GPT-4 0314', 'GPT-4 (Mar 2023)', None),
-    ('GPT-4 Turbo', 'gpt_4_1106_inspect', 'GPT-4 1106', 'GPT-4 Turbo (Nov 2023)', None),
-    ('Claude 3 Opus', 'claude_3_opus_inspect', 'Claude 3 Opus', 'Claude 3 Opus', '3 Opus'),
-    ('GPT-4 Turbo (Apr 2024)', 'gpt_4_turbo_inspect', 'GPT-4 Turbo', 'GPT-4 Turbo (Apr 2024)', None),
-    ('GPT-4o', 'gpt_4o_inspect', 'GPT-4o', 'GPT-4o (May 2024)', None),
-    ('Claude 3.5 Sonnet', 'claude_3_5_sonnet_20240620_inspect', 'Claude 3.5 Sonnet (Old)', 'Claude 3.5 Sonnet', '3.5 Sonnet'),
-    ('o1-preview', 'o1_preview', 'o1-preview', 'o1-preview', None),
-    ('Claude 3.5 Sonnet (Oct 2024)', 'claude_3_5_sonnet_20241022_inspect', 'Claude 3.5 Sonnet (New)', 'Claude 3.5 Sonnet (October 2024)', '3.5 Sonnet New'),
-    ('o1', 'o1_inspect', 'o1', 'o1', None),
-    ('Claude 3.7 Sonnet', 'claude_3_7_sonnet_inspect', 'Claude 3.7 Sonnet', 'Claude 3.7 Sonnet', '3.7 Sonnet'),
-    ('o3', 'o3_inspect', 'o3', 'o3', None),
-    ('Claude Opus 4', 'claude_4_opus_inspect', 'Claude Opus 4', 'Claude Opus 4', 'Opus 4'),
-    ('Claude Opus 4.1', 'claude_4_1_opus_inspect', 'Claude Opus 4.1', 'Claude Opus 4.1', None),
-    ('GPT-5', 'gpt_5_2025_08_07_inspect', 'GPT-5', 'GPT-5', None),
-    ('Claude Sonnet 4.5', None, None, 'Claude Sonnet 4.5', 'Sonnet 4.5'),
-    ('Gemini 3 Pro', 'gemini_3_pro', 'Gemini 3 Pro', 'Gemini 3 Pro', None),
-    ('GPT-5.1-Codex-Max', 'gpt_5_1_codex_max_inspect', 'GPT-5.1-Codex-Max', None, None),
-    ('Claude Opus 4.5', 'claude_opus_4_5_inspect', 'Claude Opus 4.5', 'Claude Opus 4.5', 'Opus 4.5'),
-    ('GPT-5.2', 'gpt_5_2', 'GPT-5.2', 'GPT-5.2', None),
-    ('GPT-5.3-Codex', 'gpt_5_3_codex', 'GPT-5.3-Codex', None, None),
-    ('Claude Opus 4.6', 'claude_opus_4_6_inspect', 'Claude Opus 4.6', 'Claude Opus 4.6', 'Opus 4.6'),
-    ('Gemini 3.1 Pro', 'gemini_3_1_pro', 'Gemini 3.1 Pro', 'Gemini 3.1 Pro', None),
-    ('GPT-5.4', 'gpt_5_4', 'GPT-5.4', 'GPT-5.4', None),
-    ('Mythos Preview (early)', 'claude_mythos_preview_early_inspect', 'Claude Mythos Preview (early)', None, 'Mythos Preview Early'),
-    ('Mythos Preview', None, None, None, 'Mythos Preview'),
-    ('Claude Opus 4.7', None, 'Claude Opus 4.7', 'Claude Opus 4.7', 'Opus 4.7'),
-    ('GPT-5.5', None, 'GPT-5.5', 'GPT-5.5', None),
-    ('Claude Opus 4.8', None, 'Claude Opus 4.8', 'Claude Opus 4.8', 'Opus 4.8'),
-    ('Claude Fable 5', None, 'Claude Fable 5', 'Claude Fable 5', 'Mythos 5'),
-    ('GPT-5.6 Sol', None, 'GPT-5.6 Sol', 'GPT-5.6 Sol', None),
-    ('Model 2 Early', None, None, None, 'Model 2 Early'),
-    ('Claude Opus 5', None, 'Claude Opus 5', 'Claude Opus 5', 'Opus 5'),
-    ('Model 2', None, None, None, 'Model 2'),
-    ('Claude Fable 5.1', None, 'Claude Fable 5.1', 'Claude Fable 5.1', 'Mythos 5.1'),
-    ('GPT-6 Astra', None, 'GPT-6 Astra', 'GPT-6 Astra', None),
-    ('Model 3 Early', None, None, None, 'Model 3 Early'),
-    ('Claude Opus 5.5', None, 'Claude Opus 5.5', 'Claude Opus 5.5', 'Opus 5.5'),
-    ('GPT-6 Luna', None, 'GPT-6 Luna', 'GPT-6 Luna', None),
-    ('Model 3', None, None, None, 'Model 3'),
-    ('Model 4', None, None, None, 'Model 4'),
-    ('Claude Haiku 5.5', None, 'Claude Haiku 5.5', 'Claude Haiku 5.5', None),
-    ('Claude Fable 5.2', None, None, 'Claude Fable 5.2', None),      # before release: Model 3 Early and Model 3 (PAIRINGS)
+    ('Claude 2', None, None, None, None, 'Claude 2'),
+    ('GPT-2', 'gpt2', None, None, None, None),
+    ('davinci-002', 'davinci_002', None, None, None, None),
+    ('GPT-3.5 Turbo Instruct', 'gpt_3_5_turbo_instruct', None, None, None, None),
+    ('GPT-4', 'gpt_4', 'GPT-4 0314', 'GPT-4 (Mar 2023)', None, None),
+    ('GPT-4 Turbo', 'gpt_4_1106_inspect', 'GPT-4 1106', 'GPT-4 Turbo (Nov 2023)', None, 'GPT-4 Turbo'),
+    ('Claude 3 Opus', 'claude_3_opus_inspect', 'Claude 3 Opus', 'Claude 3 Opus', '3 Opus', 'Claude 3 Opus'),
+    ('GPT-4 Turbo (Apr 2024)', 'gpt_4_turbo_inspect', 'GPT-4 Turbo', 'GPT-4 Turbo (Apr 2024)', None, None),
+    ('GPT-4o', 'gpt_4o_inspect', 'GPT-4o', 'GPT-4o (May 2024)', None, 'GPT-4o'),
+    ('Claude 3.5 Sonnet', 'claude_3_5_sonnet_20240620_inspect', 'Claude 3.5 Sonnet (Old)', 'Claude 3.5 Sonnet', '3.5 Sonnet', '3.5 Sonnet'),
+    ('o1-preview', 'o1_preview', 'o1-preview', 'o1-preview', None, 'o1-preview'),
+    ('Claude 3.5 Sonnet (Oct 2024)', 'claude_3_5_sonnet_20241022_inspect', 'Claude 3.5 Sonnet (New)', 'Claude 3.5 Sonnet (October 2024)', '3.5 Sonnet New', '3.6 Sonnet'),
+    ('o1', 'o1_inspect', 'o1', 'o1', None, 'o1'),
+    ('Claude 3.7 Sonnet', 'claude_3_7_sonnet_inspect', 'Claude 3.7 Sonnet', 'Claude 3.7 Sonnet', '3.7 Sonnet', '3.7 Sonnet'),
+    ('o3', 'o3_inspect', 'o3', 'o3', None, 'o3'),
+    ('Claude Opus 4', 'claude_4_opus_inspect', 'Claude Opus 4', 'Claude Opus 4', 'Opus 4', 'Opus 4'),
+    ('Claude Opus 4.1', 'claude_4_1_opus_inspect', 'Claude Opus 4.1', 'Claude Opus 4.1', None, None),
+    ('GPT-5', 'gpt_5_2025_08_07_inspect', 'GPT-5', 'GPT-5', None, 'GPT-5'),
+    ('Claude Sonnet 4.5', None, None, 'Claude Sonnet 4.5', 'Sonnet 4.5', 'Sonnet 4.5'),
+    ('Gemini 3 Pro', 'gemini_3_pro', 'Gemini 3 Pro', 'Gemini 3 Pro', None, None),
+    ('GPT-5.1-Codex-Max', 'gpt_5_1_codex_max_inspect', 'GPT-5.1-Codex-Max', None, None, None),
+    ('Claude Opus 4.5', 'claude_opus_4_5_inspect', 'Claude Opus 4.5', 'Claude Opus 4.5', 'Opus 4.5', 'Opus 4.5'),
+    ('GPT-5.2', 'gpt_5_2', 'GPT-5.2', 'GPT-5.2', None, 'GPT-5.2'),
+    ('GPT-5.3-Codex', 'gpt_5_3_codex', 'GPT-5.3-Codex', None, None, None),
+    ('Claude Opus 4.6', 'claude_opus_4_6_inspect', 'Claude Opus 4.6', 'Claude Opus 4.6', 'Opus 4.6', 'Opus 4.6'),
+    ('Gemini 3.1 Pro', 'gemini_3_1_pro', 'Gemini 3.1 Pro', 'Gemini 3.1 Pro', None, None),
+    ('GPT-5.4', 'gpt_5_4', 'GPT-5.4', 'GPT-5.4', None, 'GPT-5.4'),
+    ('Mythos Preview (early)', 'claude_mythos_preview_early_inspect', 'Claude Mythos Preview (early)', None, 'Mythos Preview Early', None),
+    ('Mythos Preview', None, None, None, 'Mythos Preview', 'Mythos Preview'),
+    ('Claude Opus 4.7', None, 'Claude Opus 4.7', 'Claude Opus 4.7', 'Opus 4.7', 'Opus 4.7'),
+    ('GPT-5.5', None, 'GPT-5.5', 'GPT-5.5', None, 'GPT-5.5'),
+    ('Claude Opus 4.8', None, 'Claude Opus 4.8', 'Claude Opus 4.8', 'Opus 4.8', 'Opus 4.8'),
+    ('Claude Fable 5', None, 'Claude Fable 5', 'Claude Fable 5', 'Mythos 5', 'Fable 5'),
+    ('GPT-5.6 Sol', None, 'GPT-5.6 Sol', 'GPT-5.6 Sol', None, 'GPT-5.6 Sol'),
+    ('Model 2 Early', None, None, None, 'Model 2 Early', None),
+    ('Claude Opus 5', None, 'Claude Opus 5', 'Claude Opus 5', 'Opus 5', 'Opus 5'),
+    ('Internal model Aug 2026', None, None, None, 'Model 2', 'Internal model Aug 2026'),
+    ('Claude Fable 5.1', None, 'Claude Fable 5.1', 'Claude Fable 5.1', 'Mythos 5.1', 'Fable 5.1'),
+    ('GPT-6 Astra', None, 'GPT-6 Astra', 'GPT-6 Astra', None, 'GPT-6 Astra'),
+    ('Model 3 Early', None, None, None, 'Model 3 Early', None),
+    ('Claude Opus 5.5', None, 'Claude Opus 5.5', 'Claude Opus 5.5', 'Opus 5.5', 'Opus 5.5'),
+    ('GPT-6 Luna', None, 'GPT-6 Luna', 'GPT-6 Luna', None, None),
+    ('Model 3', None, None, None, 'Model 3', None),
+    ('Internal model Sep 2026', None, None, None, 'Model 4', 'Internal model Sep 2026'),
+    ('Claude Haiku 5.5', None, 'Claude Haiku 5.5', 'Claude Haiku 5.5', None, None),
+    ('Claude Fable 5.2', None, None, 'Claude Fable 5.2', None, 'Fable 5.2'),      # before release: Model 3 Early and Model 3 (PAIRINGS)
+    ('Internal model Nov 2026', None, None, None, None, 'Internal model Nov 2026'),
+    ('GPT-6.2 Astra', None, None, 'GPT-6.2 Astra', None, 'GPT-6.2 Astra'),
 ]
-FIG, V11, METR, EPOCH, CHART = range(5)
+FIG, V11, METR, EPOCH, CHART, DEC = range(6)
 def names(a, b):
     """{name in source a: name in source b} over the registry rows that have both."""
     return {r[a]: r[b] for r in REGISTRY if r[a] and r[b]}
@@ -165,14 +207,17 @@ PUBLIC = names(CHART, EPOCH)            # the 14 released Claude models on METR'
 # METR's internal checkpoints: what each is, or might be, and on what evidence. 'stated': a source says so. 'supported':
 # date and score match a source that names the model. 'speculative': a guess by score, which no source makes. Model 3
 # and Model 3 Early are Fable 5.2 before release; their AECI is not the released model's, so they stay out of PUBLIC.
+# The 4 December chart scores the same dates higher at the top (its scale against the chart's: aeci_dec4.py).
 PAIRINGS = {   # chart label: (model, status, evidence)
     'Model 3 Early': ('Claude Fable 5.2', 'stated', "METR's note in Fable 5.2's system card names the snapshot it tested Model 3 Early"),
     'Model 3': ('Claude Fable 5.2', 'supported', "the card's most capable pre-release Fable 5.2 snapshot: 21 Sep, 177.12 on its refit; "
-                'the chart: 22 Sep, 176.96'),
-    'Model 4': ('internal research model', 'supported', "the card's unreleased internal research model: 25 Sep, 178.78 on its refit; "
-                'the chart: 25 Sep, 178.63. Not a public model'),
-    'Model 2': ('Claude Opus 5.5', 'speculative', 'score only; Opus 5.5 has its own point a month later (9 Sep, 174.6)'),
-    'Model 2 Early': ('Claude Fable 5.1', 'speculative', 'score only; Fable 5.1 has its own point (7 Aug, 172.5)'),
+                'the chart: 22 Sep, 176.96; the 4 December chart dates Fable 5.2 22 Sep, 179.4'),
+    'Model 4': ('Internal model Sep 2026', 'supported', "the card's unreleased internal research model: 25 Sep, 178.78 on its refit; "
+                "the chart: 25 Sep, 178.63; the 4 December chart's internal model of 25 Sep, 181.8. Not a public model"),
+    'Model 2': ('Internal model Aug 2026', 'supported', "the 4 December chart's internal model of 7 Aug, the chart's date, beside "
+                'Fable 5.1 released that day: 175.8 against the chart\'s 174.04. Not a public model'),
+    'Model 2 Early': ('Claude Fable 5.1', 'speculative', 'score only; Fable 5.1 has its own point (7 Aug, 172.5); the 4 December '
+                      'chart has no point on 10 Jul'),
 }
 def paired(*status):
     """Chart label -> Epoch's name for the pairings with one of these statuses (public models only)."""
@@ -188,45 +233,100 @@ def row(name, t, th=None, aeci=None):
     """One model: a decimal year, then (value, low, high) for its horizon in log2 hours and for its score, or None."""
     return dict(name=name, t=float(t), th=th, aeci=aeci)
 
-def models(early='chart'):
-    """(record series, calibration-only models): the figure's two tables, read by the site's reader (bridge.mjs).
-
-    Measured record holders take their public release date. Internal checkpoints take the date METR's AECI
-    chart gives them (when most Anthropic staff could use them). The early Mythos Preview checkpoint is one;
-    early='file' dates it as METR's horizon file and the tweet do, by the public Mythos Preview release."""
+def models():
+    """(record series, calibration-only models): the figure's two tables, read by the site's reader (bridge.mjs)."""
     from bridge import js
     r = js('read'); tup = lambda v: None if v is None else (v['v'], v['lo'], v['hi'])
-    series, calibration = ([row(m['name'], m['t'], tup(m['th']), tup(m['aeci'])) for m in r[k]] for k in ('series', 'calibration'))
-    if early == 'file':
-        t = next(t for t, _, k, *_ in TH if k == EARLY)
-        series = sorted((row(m['name'], t, m['th'], m['aeci']) if m['name'] == NAME[EARLY] else m for m in series), key=lambda m: m['t'])
-    return series, calibration
+    return tuple([row(m['name'], m['t'], tup(m['th']), tup(m['aeci'])) for m in r[k]] for k in ('series', 'calibration'))
 
-def from_sources():
-    """The figure's two tables rebuilt from METR's v1.1 file and the AECI readings above, rounded as the table prints
-    them. A check on the table (python series.py), not a second source of it."""
+# ---- the figure's constructions. Each returns (record series, calibration-only models), rounded as the table prints
+# them: horizons to four figures in minutes, AECI as its source gives it.
+_l2r = lambda minutes: float(np.log2(float(f'{minutes:.4g}') / 60))
+def _line(rows):
+    """log2 h = b0 + b1 (AECI - 150) by least squares through rows with both: (b0, b1)."""
+    x = np.array([m['aeci'][0] - 150 for m in rows]); y = np.array([m['th'][0] for m in rows])
+    b1, b0 = np.polyfit(x, y, 1); return float(b0), float(b1)
+def _record(rows, value, best=-np.inf):
+    """The running record by date, by value(row); of two models on one day only the better can count."""
+    out = []
+    for m in sorted(rows, key=lambda m: (m['t'], -value(m))):
+        if value(m) > best and not (out and out[-1]['t'] == m['t']): best = value(m); out.append(m)
+    return out
+FIG_DEC = names(FIG, DEC); DEC_FIG = names(DEC, FIG); METR_FIG = names(METR, FIG)
+def _dec4(fig):
+    """A Claude model's 4 December AECI as a reading, or None."""
+    d = DEC4.get(FIG_DEC.get(fig))
+    return (d[2], None, None) if d and d[0] != 'oai' else None
+
+def v11(early='chart'):
+    """The figure from 11 November to 4 December: METR's v1.1 record horizons, AECI read off METR's chart for the eight
+    Claude models v1.1 also measures, and the chart's internal record holders after the last measured model, carried into
+    v1.1 hours by the map of v1.1 hours on AECI. The studies of 11 to 20 November run on it.
+
+    Measured record holders take their public release date; internal checkpoints the date METR's AECI chart gives them
+    (when most Anthropic staff could use them). The early Mythos Preview checkpoint is one; early='file' dates it as
+    METR's horizon file and the tweet do, by the public Mythos Preview release."""
     A = {a[0]: a for a in AECI}
     score = lambda n: (round(A[n][2], 2), *WHISKER.get(n, (None, None)))
     series, calibration = [], []
     for t, v, k, sota, lo, hi in TH:
         n = ON_CHART.get(k)
         if not (sota or n): continue
-        if k == EARLY: t = yr(day(A[n][1]))
-        th = tuple(float(np.log2(float(f'{x:.4g}') / 60)) for x in (v, lo, hi))
-        (series if sota else calibration).append(row(NAME.get(k, k), t, th, score(n) if n else None))
+        if k == EARLY and early == 'chart': t = yr(day(A[n][1]))
+        (series if sota else calibration).append(row(NAME.get(k, k), t, tuple(_l2r(x) for x in (v, lo, hi)), score(n) if n else None))
     last = A[ON_CHART[EARLY]][1]            # AECI record holders after the last measured one
     series += [row(a[0], yr(day(a[1])), aeci=score(a[0])) for a in AECI if a[4] and a[1] > last]
     return sorted(series, key=lambda r: r['t']), calibration
 
-def table():
-    """The figure's two tables as from_sources() makes them, as lines of content/home/horizons.md."""
+def v11_dec4():
+    """v11 with Anthropic's 4 December AECI in place of METR's chart: the same v1.1 record horizons; the seven Claude models
+    v1.1 also measures scored on the new fit (the early Mythos Preview checkpoint has no point there, so it counts as
+    measured only); and the Claude record holders on the new chart after the last measured model, at its internal dates,
+    carried into v1.1 hours by the map refitted on the seven."""
+    S, C = v11()
+    swap = lambda m: row(m['name'], m['t'], m['th'], _dec4(m['name']) if m['th'] else None)
+    meas, cal = [swap(m) for m in S if m['th']], [swap(m) for m in C]
+    b0, b1 = _line([m for m in [*meas, *cal] if m['aeci']])
+    val = lambda m: m['th'][0] if m['th'] else b0 + b1 * (m['aeci'][0] - 150)
+    last = max(m['t'] for m in meas)
+    conv = [row(DEC_FIG[k], t, aeci=(a, None, None)) for k, (s, t, a) in DEC4.items() if s != 'oai' and t > last]
+    return meas + _record(conv, val, max(val(m) for m in meas)), cal
+
+def pooled_dec4():
+    """v1.1's record horizons before GPT-4o, then METR's pooled suite from GPT-4o (public models, by public release),
+    Anthropic's 4 December AECI for the Claude models the suite measures, and the Claude models it doesn't measure whose
+    AECI is within or above those (Mythos Preview, Fable 5.2 before release, the internal models; at the chart's internal
+    dates), carried into pooled hours by the map of pooled hours on AECI over the measured Claude models. OpenAI's models
+    stay without an AECI: on this ruler they buy a doubling with fewer AECI points than Claude's (aeci_dec4.py), and every
+    model with both values enters the map, which converts only Claude models."""
+    t0 = POOLED['GPT-4o'][0]
+    early = [row(NAME.get(k, k), t, tuple(_l2r(x) for x in (v, lo, hi))) for t, v, k, sota, lo, hi in TH if sota and t < t0]
+    pub = [row(METR_FIG[n], t, tuple(_l2r(60 * 2 ** x) for x in th), _dec4(METR_FIG[n])) for n, (t, th) in POOLED.items()]
+    pairs = [m for m in pub if m['aeci']]
+    b0, b1 = _line(pairs)
+    val = lambda m: m['th'][0] if m['th'] else b0 + b1 * (m['aeci'][0] - 150)
+    floor, measured = min(m['aeci'][0] for m in pairs), {m['name'] for m in pub}
+    conv = [row(DEC_FIG[k], t, aeci=(a, None, None)) for k, (s, t, a) in DEC4.items()
+            if s != 'oai' and a >= floor and DEC_FIG[k] not in measured]
+    rec = _record([*pub, *conv], val)
+    return early + rec, [m for m in pairs if m not in rec]
+
+from_sources = v11                      # the construction the figure's table is built by
+
+def table(build=None):
+    """The figure's two tables as a construction (from_sources by default) makes them, as lines of
+    content/home/horizons.md. AECI prints to two places where any value needs them, else one."""
+    build = build or from_sources
+    S, C = build()
+    places = 1 if all(round(m['aeci'][0], 1) == m['aeci'][0] for m in [*S, *C] if m['aeci']) else 2
     cells = lambda r, fv, fc: ('', '') if r is None else (fv(r[0]), '' if r[1] is None else f'{fc(r[1])}–{fc(r[2])}')
-    g4, out = lambda x: f'{x:.4g}', []
-    for head, rows in zip(('Model', 'Calibration only'), from_sources()):
+    g4 = lambda x: (lambda v: f'{float(v):.0f}' if 'e+' in v else v)(f'{x:.4g}')     # four figures, never an exponent
+    out = []
+    for head, rows in zip(('Model', 'Calibration only'), (S, C)):
         out += [f'| {head} | Date | Horizon (min) | Horizon 95% | AECI | AECI 95% |', '| --- | --- | --- | --- | --- | --- |']
         for r in rows:
             th = r['th'] and tuple(60 * 2 ** x for x in r['th'])
-            c = (r['name'], day(r['t']).isoformat(), *cells(th, g4, g4), *cells(r['aeci'], lambda x: f'{x:.2f}', lambda x: f'{x:.1f}'))
+            c = (r['name'], day(r['t']).isoformat(), *cells(th, g4, g4), *cells(r['aeci'], lambda x: f'{x:.{places}f}', lambda x: f'{x:.1f}'))
             out.append(re.sub(' +', ' ', '| ' + ' | '.join(c) + ' |'))      # an empty cell is "| |"
     return out
 
@@ -246,6 +346,8 @@ if __name__ == '__main__':
     print('AECI (digitised):')
     for a in AECI: print(f'  {a[0]:22s} {a[1]:.3f}  {a[2]:6.1f}  {a[3]:8s} {"frontier" if a[4] else ""}')
     print('check: Model 4 should be 178.6; 3.5 Sonnet 130')
+    print("Anthropic's 4 December AECI (series, internal date, AECI):")
+    for k, (sr, t, a) in DEC4.items(): print(f'  {k:24s} {sr}  {day(t)}  {a:6.1f}')
     print('ECI frontier:')
     for f in eci_frontier(): print(f'  {f[0]:.3f} {f[1]:6.1f} {f[2]}')
     miss = [v for v in PAIR.values() if v not in ECI]; print('missing pairs', miss)

@@ -9,14 +9,14 @@ fable, 2026-11-11 (claude-fable-5-2)
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, json
-from series import AECI, ECI, PUBLIC, WHISKER, models, row, eci_frontier, day, paired
+from series import AECI, ECI, PUBLIC, WHISKER, v11, row, eci_frontier, day, paired
 from fit import FITS, fit_horizons, compare, fit_hyp, fit_dexp, fit_pw, hyp, hyp_at, dexp_at, epoch_pairs, aeci_on_eci, dedupe, t975, drift, rolling
 HERE = os.path.dirname(os.path.abspath(__file__))
 hours = lambda v: f'{2 ** v:,.0f} h' if 2 ** v >= 100 else f'{2 ** v:.3g} h'
 never = lambda v, tmax: 'never' if v > tmax + 55 else f'{v:.2f}'
 
 # ---- the series: 18 measured record holders, then 7 AECI record holders; two more models calibrate the map
-S, CAL = models()
+S, CAL = v11()
 F = fit_horizons(S, CAL); VH, VA = F['views']['hours'], F['views']['aeci']
 t, y, names = np.array([m['t'] for m in S]), VH['y'], [m['name'] for m in S]
 b0, b1 = F['map']; q = t975(F['map_n'] - 2) * F['map_slope_sd']
@@ -38,7 +38,7 @@ print(f"  in log h vs log(t_c - t): Pearson r = {obs_r:.4f}; x spans {np.log10((
 print(f"  each doubling shorter by {100 * (1 - 2 ** (-1 / h['b'][1])):.1f}%")
 
 # ---- the tweet exactly: its date for the early Mythos Preview checkpoint, Jurkovic's constants
-St, _ = models(early='file'); tt = np.array([m['t'] for m in St])
+St, _ = v11(early='file'); tt = np.array([m['t'] for m in St])
 yt = np.array([m['th'][0] if m['th'] else np.log2(3.46 * np.exp(0.148 * (m['aeci'][0] - 150))) for m in St]); ht = fit_hyp(tt, yt)
 print(f"\nas posted (early Mythos Preview at 2026-04-07, TH = 3.46 h * exp(0.148 * (AECI - 150))): t_c={ht['ts']:.2f} ({day(ht['ts']):%b %Y}), "
       f"exponent {ht['b'][1]:.2f}, r={np.corrcoef(-np.log2(ht['ts'] - tt), yt)[0, 1]:.4f}   [the tweet: August 2027, 5.6]")

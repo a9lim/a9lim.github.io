@@ -21,13 +21,13 @@ Opus 5.5 (claude-opus-5-5), 2026-11-12, for a branch of a9l.im's figure that a9 
 import sys, math
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from series import ECI, AECI, PAIR, PUBLIC, PAIRINGS, NAME, models, day, yr, eci_frontier
+from series import ECI, AECI, PAIR, PUBLIC, PAIRINGS, NAME, v11, day, yr, eci_frontier
 from fit import hyp, dexp, hyp_at, FITS, aicc, epoch_pairs, quantile, fit_dexp, fit_pw, fit_hyp
 
 DIRECT = '--direct' in sys.argv           # AECI view: ECI-only models through the AECI-ECI map instead of through hours
 CHAIN = '--chain' in sys.argv            # ECI view: AECI-only models go AECI -> hours -> ECI instead of through A-E
 
-S, CAL = models()
+S, CAL = v11()
 A = {a[0]: a for a in AECI}
 key = {v: k for k, v in NAME.items()}
 ecirow = lambda e: (ECI[e][1], ECI[e][2], ECI[e][3])
@@ -39,7 +39,9 @@ MODEL2 = '--model2' in sys.argv          # Model 2 takes Opus 5.5's ECI
 # in place of the public pairs) or 'public' (the internal rows carry it; the map keeps the public pairs)
 M2 = next((a.split('=')[1] for a in sys.argv if a.startswith('--m2=')), 'none')
 SAMEDAY = '--no-sameday' not in sys.argv   # a model dominated by a same-day release is not a record
-M2PAIR = {k: PAIRINGS[k][0] for k in ('Model 2', 'Model 2 Early')}      # speculative (series.PAIRINGS)
+# the score-only guesses of 11 November; since 4 December Anthropic's chart shows Model 2 is an internal model of its own
+# (series.PAIRINGS), so --m2 now runs a counterfactual
+M2PAIR = {'Model 2': 'Claude Opus 5.5', 'Model 2 Early': 'Claude Fable 5.1'}
 PUB = dict(PUBLIC)
 if F52 in ('model3', 'early'): k = {'model3': 'Model 3', 'early': 'Model 3 Early'}[F52]; PUB[k] = PAIRINGS[k][0]
 elif F52 != 'none': raise SystemExit(f'--f52={F52}: model3, early or none')

@@ -7,9 +7,9 @@ with contextlib.redirect_stdout(io.StringIO()):
 sys.argv = ['x']
 import three_scales as T
 from fit import hyp, hyp_at, FITS, aicc, quantile
-from series import models, yr, day
+from series import v11, yr, day
 HA, HS, AS, AS7, swe, sc, A, PAIR = G['HA'], G['HS'], G['AS'], G['AS7'], G['swe'], G['sc'], G['A'], G['PAIR']
-S, _ = models()
+S, _ = v11()
 def mk(M):
     L = np.linalg.cholesky(M['s'] ** 2 * M['Vi'])
     return lambda R: M['b'] + L @ R.standard_normal(2) / math.sqrt(R.chisquare(M['df']) / M['df'])

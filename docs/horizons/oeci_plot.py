@@ -5,7 +5,7 @@ matplotlib.use('Agg'); import matplotlib.pyplot as plt, matplotlib.dates as mdat
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 with contextlib.redirect_stdout(io.StringIO()):
     import oeci as O
-    from series import models, day, yr
+    from series import v11, day, yr
     from fit import fit_horizons, hyp_at, dexp_at
 
 COL = {'OECI': '#3b6fb6', 'ECI': '#6b6b6b', 'SWE-ECI': '#2a9d8f', 'AECI': '#d1495b'}
@@ -38,7 +38,7 @@ axC.scatter([D(t) for t, *_ in it], [v for _, v, _ in it], marker='s', s=34, fac
             label='AECI internal checkpoints (chart date)', zorder=3)
 for t, v, n in it:
     if n in ('Mythos Preview', 'Model 4'): axC.annotate(n, (D(t), v), xytext=(-6, 6), textcoords='offset points', fontsize=7.5, ha='right', color=COL['AECI'])
-s, c = models(); V = fit_horizons(s, c, views=('aeci',))['views']['aeci']
+s, c = v11(); V = fit_horizons(s, c, views=('aeci',))['views']['aeci']
 g = np.linspace(2025.8, 2026.97, 120); gd = [D(x) for x in g]
 hy = np.ravel(hyp_at(g, *[V['hyp'][k] for k in ('a', 'alpha', 'ts')])); de = np.ravel(dexp_at(g, *[V['dexp'][k] for k in ('d0', 'd1', 'c')]))
 axC.plot(gd, hy, color='k', lw=0.9, ls=(0, (5, 3)), alpha=0.7, label='reverse-log hyperbola (AECI view)')

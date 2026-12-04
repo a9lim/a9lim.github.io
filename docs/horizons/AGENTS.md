@@ -6,7 +6,7 @@ singularity", `content/home/horizons.md`, fitted at build time by
 Todd's plot of log AI time horizon against log time left until a fitted
 singularity: a straight line, August 2027, exponent 5.6. It lived in another
 workspace as `reverse-log` until 2026-11-20; a pointer there leads here. Work
-of a9 and Claude, 11–20 November 2026. Nothing here is staged or deployed;
+of a9 and Claude, 11 November to 4 December 2026. Nothing here is staged or deployed;
 `data/`, the plots and `result.json` are ignored, and all but `data/`
 regenerate from the scripts, which print every number.
 
@@ -14,13 +14,25 @@ regenerate from the scripts, which print every number.
 but a straight line on those axes is weak evidence: the singularity date is
 fitted to make it straight. What favored the hyperbola (a9's point) is that
 the date hasn't slid later as data arrived since December 2024. That and the
-hyperbola's AICc edge both rest on seven internal checkpoints carried into
-hours by the AECI map above AECI 162. METR's 20 November measurements put the
-map 0.9 to 1.8 doublings high from AECI 160 up; on METR's ruler the date is
-2028.70 (2028.14 to 2029.48), the hyperbola loses its lead, and the date
-slides out about as fast as the calendar. Epoch's ECI, its subsets and
-OpenAI's OECI agree with METR. The figure's 2027.65 holds only if AECI's
-scale, or METR's narrow verifiable subset, is the right ruler at the top.
+hyperbola's AICc edge both rest on internal checkpoints carried into hours by
+a map of v1.1 hours on AECI calibrated well below them. METR's 20 November
+measurements put that map 0.9 to 1.8 doublings high from AECI 160 up; on
+METR's pooled ruler the date is 2028.70, the hyperbola loses its lead, and
+the date slides out about as fast as the calendar. Epoch's ECI, its subsets
+and OpenAI's OECI agree with METR.
+
+Anthropic's 4 December AECI (`aeci_dec4.py`) publishes the numbers, adds an
+internal model of 10 November at 186.3, and scores OpenAI's models on the same
+fit. Its top runs 12% wider than METR's chart. Through the v1.1 map, now
+calibrated only to 157.6, that alone moves the date to 2027.45 and puts the
+November model at 1,025 h (Opus 5.5 at 263 h, against 39 h measured on the
+pooled suite). On the pooled suite, whose Claude models now reach 177.4, the
+map absorbs the rescaling: 2028.74 (2028.19 to 2029.54), a tie, the date
+still sliding. The November model lands nearer the hyperbola on both rulers,
+inside both bands. What's left is one slope: a doubling of measured horizon
+costs Claude 8.2 AECI points and OpenAI 5.5 on the pooled suite (OpenAI 5.4 on
+v1.1 too). At Claude's own slope the curves tie; at OpenAI's the hyperbola
+leads by 4.4 and the date holds still (2028.10).
 
 ## Run it
 
@@ -40,6 +52,7 @@ scale, or METR's narrow verifiable subset, is the right ruler at the top.
     python metr_rulers.py    # those measurements beside ECI, its subsets and OECI (about a minute)
     python rulers_plot.py    # ruler-*.png: each ruler, the conversions, every ruler in pooled hours
     python regimes.py; python regimes_plot.py   # double exponential against one and two breaks, regimes.png
+    python aeci_dec4.py; python aeci_dec4_plot.py   # Anthropic's 4 December AECI against the figure, aeci-dec4.png
 
 numpy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
 
@@ -49,10 +62,16 @@ numpy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
   `fit.py` calls it through `bridge.py` and `bridge.mjs` (one node process per
   Python session, JSON lines, unrounded).
 - **The figure's series** is the table in `content/home/horizons.md`, read by
-  `series.models()` with the build's own reader. `series.from_sources()`
-  rebuilds it from METR's v1.1 file and the AECI readings as a check, not a
-  second source; `python series.py` compares them.
-- **Model names** are `series.REGISTRY`; `series.PAIRINGS` says what each
+  `series.models()` with the build's own reader. Each way of building it is a
+  function in `series.py`: `v11` (v1.1 hours, METR's chart; the table from
+  11 November to 4 December, and what the studies of 11 to 20 November run
+  on), `v11_dec4` (the same with the 4 December AECI), `pooled_dec4` (METR's
+  pooled suite, the 4 December AECI, Claude's own map). `from_sources` names
+  the one the table is built by; `python series.py` checks the table against
+  it, and `series.table(build)` prints any of them as the content file's
+  lines. A check, not a second source.
+- **Model names** are `series.REGISTRY` (a column per source, the 4 December
+  labels included); `series.PAIRINGS` says what each
   internal checkpoint is, with a status (stated, supported, speculative) and
   its evidence; `series.PUBLIC` holds the 14 released Claude models;
   `series.CARD` Fable 5.2's card values.
@@ -83,6 +102,15 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   its task sets apart (Fig. 11), `e401db69f8d499a7` MCI (Fig. 12),
   `d2d1f05c433c83d2` and `85b25e40045da867` alternative task times (Figs. 25,
   23); MCI for GPT-6 Luna and Haiku 5.5 from Fig. 39.
+- `anthropic-2026-12-04/`: the chart data embedded in Jared Kaplan's
+  "Measuring model capabilities for pacing the frontier",
+  `https://www.anthropic.com/research/measuring-capabilities-pacing-frontier`
+  (plain curl works): `aeci.csv` (Figure 2, `series.DEC4`), the loss and
+  loss-against-AECI charts beside it, and the page. AECI to 0.1, no intervals;
+  Claude at best internal settings and dated at internal release, OpenAI at
+  public settings. Its x is a decimal year over 365.25 days, which lands all
+  17 models it shares with METR's chart on the chart's day. Its GPT-4 is the
+  June 2023 snapshot.
 - `anthropic-2026-11-fable-5-2-card/`: Fable 5.2's system card (as Claude
   Mythos 5.2),
   `https://assets.claude.com/27d60918d218125e7504bc7354c4b4626ec56b11.pdf`,
@@ -94,24 +122,33 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
 ## Before changing the figure's inputs
 
 - Edit the table in `content/home/horizons.md`; no fit numbers live anywhere
-  else. A row from a new source needs that source in `series.from_sources()`.
+  else. A row from a new source needs that source in the construction
+  `series.from_sources` names; a new construction is a new function there.
 - Keep the content file's dating rules: measured models by public release,
   AECI points by the chart's internal dates.
 - Records are running records: restarting one later lets in models below the
   standing record, and a model released the same day as a better one doesn't
   count.
-- Keep AECI from METR's chart, one fit of 21 points; the card is a later
-  refit, and splicing it in would mix fits.
+- Take every AECI from one fit. METR's chart (21 points), the card (6
+  November) and Anthropic's 4 December chart are three refits, and each
+  widens the top; replace a whole column, never splice.
+- A map converts only Claude models, so give OpenAI's models no AECI in the
+  table: every model with both values enters the map, and OpenAI's buy a
+  doubling with fewer points.
 - New names go in `series.REGISTRY`, checkpoint identities in
   `series.PAIRINGS`. Pre-release snapshots (Model 3) stay out of
   `series.PUBLIC`, or a pairing compares two snapshots.
-- The map is calibrated to AECI 162 and used up to 179, and METR's pooled
-  suite says it runs high there; anything added above 162 inherits that.
+- A map extrapolates only as far as its calibration reaches: v1.1's stops at
+  157.6 on the 4 December fit (162 on METR's chart), the pooled suite's at
+  177.4. A map calibrated near the top absorbs a rescaling of the top; one
+  calibrated below it carries the rescaling into hours.
 
 ## What would settle it, and limits
 
-- On the figure's fit the hyperbola's and double exponential's AECI bands
-  separate by 2027.25, so a frontier AECI or horizon from spring 2027 decides.
+- On the v11 fit the hyperbola's and double exponential's AECI bands
+  separate by 2027.25; on pooled_dec4 only from 2028.20. The November model,
+  the first frontier point after the v11 fit, fell between the curves on both
+  rulers.
   A date passing is a poor test, since a refit moves it; a date receding as
   fast as the calendar is the sign the form is wrong, and on METR's pooled
   ruler it now does.
@@ -196,3 +233,29 @@ as one parameter each, which flatters the break models in AICc.
 date from 2027.645 to 2027.639. Matched agentic benchmarks had predicted 177.1;
 ECI and OECI 181.3 to 182.4. The card's own 1.88x slope change rests on its
 two newest points.
+
+**Anthropic's 4 December AECI** (`aeci_dec4.py`, `aeci-dec4.png`). The new
+fit puts the 17 models it shares with METR's chart on the same days; above
+AECI 150 it is 1.122 times the chart minus 18.9 (scatter 0.47), so Model 4
+reads 181.8 against 178.6. By date and score Model 2 is an internal model
+of 7 August (175.8), not Opus 5.5, and Model 4 the internal model of 25
+September. GPT-6.2 Astra scores 176.4, inside the 168 to 177 that
+METR-calibrated maps had given it and below the straight carry's 180 to 183.
+Out of sample, the v11 fit (through 25 September) put 10 November at 184.4
+(181.8 to 187.6) on the hyperbola and 180.6 (178.5 to 182.8) on the double
+exponential; the November model, carried onto the chart's scale, is 182.9.
+On the pooled ruler, fitted without it: 76.6 h and 65.3 h against 74.8 h. On
+AECI itself Claude's record pace rose from 1.24 points a month before
+December 2025 to 2.71 since (OpenAI 1.31 to 2.03); the November model sits
+2.7 points above the line through the 2026 records before it, and on AECI
+alone the curves sit within 2 AICc. Refitted: v11_dec4 2027.45 (2027.27 to
+2027.69), hyperbola +14.8; pooled_dec4 2028.74 (2028.19 to 2029.54), −0.5,
+drift tau +0.83 and +0.87 years since December 2025; on pooled_dec4 with one
+map through both labs (5.98 points a doubling) 2028.25, +3.3, and with
+OpenAI's slope through Claude's points 2028.10, +4.4, tau +0.07. Reading
+(synthesis): the slope gap matches the ×1.5 stretch of AECI against MCI,
+now seen across labs on one index, and OpenAI's slope holds on both rulers while
+Claude's moved; so Claude's late AECI runs fast against measured horizon, and
+Claude's checkpoints are best carried by Claude's own late map. That map is
+the direct calibration; what it can't rule out is that METR's suite
+under-measures Claude's newest models.

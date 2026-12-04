@@ -25,7 +25,7 @@ from series import day
 from fit import fit_lin, fit_dexp, fit_hyp, fit_pw, fit_pw2, breaks, dexp, aicc, loo, rolling, PW2_GRID, T0
 
 FITTERS = (fit_lin, fit_dexp, fit_hyp, fit_pw, fit_pw2)
-S, CAL = Q.models()
+S, CAL = Q.v11()
 meas = [m for m in S if m['th']]
 SERIES = {
     "the figure's series (v1.1, then AECI through the v1.1 map)": (Q.runs["the figure's series"]['t'], Q.runs["the figure's series"]['y']),
