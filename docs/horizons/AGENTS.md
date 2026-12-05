@@ -36,6 +36,9 @@ leads by 4.4 and the date holds still (2028.10). Since 4 December the figure
 runs on `v11_dec4` (a9's call over the pooled construction I recommended):
 the published AECI through the figure's own v1.1 map, so its date, 2027.45,
 carries that map's reach past 157.6, and the ruler stays the open question.
+On the same index OpenAI's own record doesn't ask for a singularity, and one
+date for both labs fits worse than a date each: the hyperbola's support is
+Claude's trajectory on AECI.
 
 ## Run it
 
@@ -263,3 +266,26 @@ Claude's moved; so Claude's late AECI runs fast against measured horizon, and
 Claude's checkpoints are best carried by Claude's own late map. That map is
 the direct calibration; what it can't rule out is that METR's suite
 under-measures Claude's newest models.
+
+**OpenAI's record on the same fit** (`aeci_dec4.py` §7, `aeci-dec4.png`
+(c); a9's question). The 4 December chart scores OpenAI's models at public
+settings. They don't help the figure's map: on v1.1 they reach only 160.2
+(Claude 157.6) and sit on another line (a lab offset wins by 5.5 AICc, offset
+and slope by 10; Claude has 1.9x OpenAI's v1.1 horizon at AECI 150), so the
+November model is 219 h through OpenAI's line against 1,025 h through
+Claude's. Through OpenAI's own line no OpenAI model sets a record (GPT-6.2
+Astra 62 h, the figure's record then 1,025 h). What they add is a second
+trajectory on one index, and a linear map keeps a hyperbola's date and every
+AICc gap, so each lab's AECI record is fitted as it stands, map-free.
+Claude's 17 records: 2027.81 (residual bootstrap 2027.54 to 2028.22), +0.8;
+its 16 released models alone 2027.66 (2027.43 to 2028.06), +3.8, drift tau
+−0.94 (the date coming in). OpenAI's 13: 2031.45 (2028.83 to 2055), −0.1,
+every curve within 1 AICc, tau +0.07. One date for both, each lab its own
+level and scale: 2028.42 (2027.87 to 2029.44), 7.3 AICc worse than a date
+each (9.0 with Claude's released models). Reading (synthesis): measured
+horizon runs at about one pace for both labs in 2026 (`oeci.py`, the pooled
+suite), while on AECI Claude's record accelerates and OpenAI's doesn't. That
+fits the slope gap above, an index or settings effect that favors Claude's
+late models, better than a lab pulling away. It can't separate the two, and
+the scoring isn't symmetric: Claude at best internal settings and internal
+dates, OpenAI at public ones, with no OpenAI checkpoints.

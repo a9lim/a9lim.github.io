@@ -12,11 +12,11 @@ Data: data/anthropic-2026-12-04/ (series.DEC4), with METR's v1.1 file and pooled
 
 opus, 2026-12-04 (claude-opus-5-5)
 """
-import os, sys
+import contextlib, io, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from series import (AECI, CARD, DEC4, POOLED, TH, CHART, DEC, FIG, METR, V11, names, row, day, v11, v11_dec4, pooled_dec4, _record)
-from fit import compare, drift, fit_horizons, FITS, aicc, loo, t975, hyp_at, dexp_at
+from fit import compare, drift, fit_horizons, fit_hyp, FITS, aicc, loo, t975, hyp_at, dexp_at
 
 hrs = lambda v: f'{2 ** v:,.0f} h' if 2 ** v >= 100 else f'{2 ** v:.3g} h'
 def line(x, y):
@@ -173,3 +173,40 @@ for dd in (2027.0, 2027.25, 2027.5):
 g = np.linspace(NOV[1], 2029, 3000)
 sep = [t for t in g if predicted(VB, t)[0][1][0] > predicted(VB, t)[1][1][1]]
 print(f"  the hyperbola's band clears the double exponential's from {sep[0]:.2f}" if sep else '  the bands overlap to 2029')
+
+# ======================================================================================================== 7. OpenAI's trajectory
+print("\n=== 7. OpenAI's models on the same fit: what they add to the map, the record and the curve")
+x = np.array([p[1] - 150 for p in pv]); y = np.array([p[2] for p in pv]); g = np.array([p[0] == 'Claude' for p in pv], float)
+for nm, X in (('one line', np.c_[np.ones_like(x), x]), ('a lab offset', np.c_[np.ones_like(x), x, g]), ('a lab offset and slope', np.c_[np.ones_like(x), x, g, g * x])):
+    b, *_ = np.linalg.lstsq(X, y, rcond=None); r = y - X @ b
+    print(f'  v1.1 hours on AECI, both labs, {nm}: AICc {aicc(len(y), r @ r, X.shape[1]):.2f}')
+print(f"  OpenAI's v1.1 pairs reach {max(p[1] for p in pv if p[0] == 'OpenAI'):.1f} (Claude's {max(p[1] for p in pv if p[0] == 'Claude'):.1f}); "
+      f"the November model through OpenAI's v1.1 line {hrs(LV['OpenAI'][0] + LV['OpenAI'][1] * (NOV[2] - 150))}, through Claude's "
+      f"{hrs(LV['Claude'][0] + LV['Claude'][1] * (NOV[2] - 150))}")
+SA_val = lambda m: m['th'][0] if m['th'] else runs['v11_dec4']['V']['points'][[s['name'] for s in SA].index(m['name'])][0]
+for d in ('GPT-6 Astra', 'GPT-6.2 Astra'):
+    s, t, a = D4[d]; best = max(SA_val(m) for m in SA if m['t'] <= t)
+    print(f"  {d} ({day(t)}, {a:.1f}) through OpenAI's v1.1 line: {hrs(LV['OpenAI'][0] + LV['OpenAI'][1] * (a - 150))}; the figure's record then {hrs(best)}")
+# A linear map keeps a hyperbola's date and every AICc difference, so each lab's AECI record is fitted as it stands.
+print("  each lab's AECI record, fitted on AECI (map-free):")
+labrec = {}
+for lb, keep in (('Claude', lambda s: s != 'oai'), ('Claude released', lambda s: s == 'ant'), ('OpenAI', lambda s: s == 'oai')):
+    rec = _record([row(k, t, aeci=(a,)) for k, (s, t, a) in D4.items() if keep(s)], lambda m: m['aeci'][0])
+    t = np.array([m['t'] for m in rec]); y = np.array([m['aeci'][0] for m in rec]); labrec[lb] = (t, y)
+    F = {f.__name__: f(t, y) for f in FITS}; A_ = {k: aicc(len(t), f['sse'], f['p']) for k, f in F.items()}
+    h = F['fit_hyp']; r = y - h['pred'](t); rng = np.random.default_rng(7)
+    D = np.array([fit_hyp(t, h['pred'](t) + rng.choice(r, len(r)))['ts'] for _ in range(400)])
+    with contextlib.redirect_stdout(io.StringIO()): (tau, move), _ = drift(t, y, kmin=min(8, int((t <= 2025.95).sum())))
+    print(f"    {lb:16s} {len(t):2d} records: hyperbola {h['ts']:.2f} (residual bootstrap {np.quantile(D, .025):.2f} to {np.quantile(D, .975):.2f}), "
+          f"AICc lead {min(v for k, v in A_.items() if k != 'fit_hyp') - A_['fit_hyp']:+.1f}, drift tau {tau:+.2f}")
+def joint(ts, recs):
+    out = 0.0
+    for t, y in recs:
+        X = np.c_[np.ones_like(t), -np.log2(np.maximum(ts - t, 1e-9))]; b, *_ = np.linalg.lstsq(X, y, rcond=None); out += float(((y - X @ b) ** 2).sum())
+    return out
+for cl in ('Claude', 'Claude released'):
+    R2 = [labrec[cl], labrec['OpenAI']]; n = sum(len(t) for t, _ in R2)
+    grid = np.linspace(2026.95, 2040, 2600); S2 = np.array([joint(s, R2) for s in grid]); i = S2.argmin(); ok = grid[n * np.log(S2 / S2[i]) <= 3.84]
+    sep2 = sum(fit_hyp(t, y)['sse'] for t, y in R2)
+    print(f"  one date for {cl} and OpenAI: {grid[i]:.2f} (profile 95% {ok.min():.2f} to {ok.max():.2f}); AICc against a date each "
+          f"{aicc(n, S2[i], 5) - aicc(n, sep2, 6):+.1f}")

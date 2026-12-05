@@ -5,6 +5,7 @@
 (a) Measured horizon against Anthropic's 4 December AECI, each lab and ruler with its own line, and where each line
     carries the Claude models nobody measured.
 (b) The record series built with the new AECI two ways, each with its hyperbola, band and fitted singularity.
+(c) Each lab's AECI record on the same fit, with the hyperbola and double exponential fitted to it directly (no map).
 
 opus, 2026-12-04 (claude-opus-5-5)
 """
@@ -14,12 +15,12 @@ import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 with contextlib.redirect_stdout(io.StringIO()):
     import aeci_dec4 as Q
-from fit import hyp_at, dexp_at
+from fit import hyp_at, dexp_at, fit_hyp, fit_dexp
 
 INK = dict(text='#161514', muted='#666463', accent='#983432', prussian='#3473A3', ochre='#8B681B', viridian='#317B55', violet='#7D60A6')
 plt.rcParams.update({'font.family': 'serif', 'font.size': 9, 'axes.edgecolor': INK['muted'], 'axes.labelcolor': INK['text'],
                      'xtick.color': INK['muted'], 'ytick.color': INK['muted'], 'axes.spines.top': False, 'axes.spines.right': False})
-fig, (axA, axB) = plt.subplots(1, 2, figsize=(13, 5.2))
+fig, (axA, axB, axC) = plt.subplots(1, 3, figsize=(19.5, 5.2))
 H = lambda v: 2.0 ** np.asarray(v)
 UNMEASURED = ['Fable 5.2', 'Internal model Sep 2026', 'Internal model Nov 2026']
 
@@ -73,5 +74,19 @@ axB.set_yscale('log'); axB.set_ylim(4e-4, 1e5); axB.set_xlim(2019, 2030)
 axB.set_xlabel('date (open: converted from AECI; dotted: the double exponential)')
 axB.set_title('(b) the record with the new AECI, and where its hyperbola puts the singularity', loc='left', fontsize=10, color=INK['text'])
 axB.legend(fontsize=7, frameon=False, loc='upper left')
+
+# (c)
+for lb, col, mk in (('Claude', INK['accent'], 'D'), ('OpenAI', INK['prussian'], 'o')):
+    t, y = Q.labrec[lb]; h, d = fit_hyp(t, y), fit_dexp(t, y)
+    axC.scatter(t, y, s=18, color=col, marker=mk, zorder=3)
+    g = np.linspace(2023.3, min(h['ts'] - 1e-3, 2029), 600)
+    axC.plot(g, h['pred'](g), color=col, lw=1, label=f"{lb}: hyperbola {h['ts']:.2f}")
+    g2 = np.linspace(2023.3, 2029, 300); axC.plot(g2, d['pred'](g2), color=col, lw=0.8, ls=(0, (1, 2)))
+    if h['ts'] < 2029: axC.axvline(h['ts'], color=col, lw=0.6, ls=(0, (2, 3)))
+axC.set_xlim(2023.3, 2029); axC.set_ylim(110, 215)
+axC.set_xlabel("date (Claude at internal release, OpenAI at public; dotted: the double exponential)")
+axC.set_ylabel("Anthropic's AECI, 4 December (each lab's running record)")
+axC.set_title("(c) each lab's AECI record, fitted without a map", loc='left', fontsize=10, color=INK['text'])
+axC.legend(fontsize=7, frameon=False, loc='upper left')
 
 fig.tight_layout(); fig.savefig(os.path.join(HERE, 'aeci-dec4.png'), dpi=160); print('ok')
