@@ -62,6 +62,7 @@ Claude's map would put them, so the AECI view fits its own date, 2027.56
     python rulers_plot.py    # ruler-*.png: each ruler, the conversions, every ruler in pooled hours
     python regimes.py; python regimes_plot.py   # double exponential against one and two breaks, regimes.png
     python aeci_dec4.py; python aeci_dec4_plot.py   # Anthropic's 4 December AECI against the figure, aeci-dec4.png
+    python map_labs_plot.py  # the figure's map with and without OpenAI's pairs, map-labs.png
 
 numpy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
 
@@ -279,7 +280,13 @@ settings. They don't help the figure's map: on v1.1 they reach only 160.2
 (Claude 157.6) and sit on another line (a lab offset wins by 5.5 AICc, offset
 and slope by 10; Claude has 1.9x OpenAI's v1.1 horizon at AECI 150), so the
 November model is 219 h through OpenAI's line against 1,025 h through
-Claude's. Through OpenAI's own line no OpenAI model sets a record (GPT-6.2
+Claude's. The offset is a step, not a slope (`map-labs.png`): GPT-4 Turbo,
+GPT-4o and o1-preview sit on Claude's line (−0.02 to −0.13 doublings, inside
+Claude's own scatter of 0.18), and o1 onward 0.6 to 1.0 below (GPT-5.4, not a
+record, 1.7). Put into the figure's map, the table's seven OpenAI pairs make
+it 4.86 points a doubling and lower every converted model by 0.65 to 0.92
+doublings (the November model 543 h); the date moves to 2027.65 (2027.40 to
+2028.03), lead +11.7. Through OpenAI's own line no OpenAI model sets a record (GPT-6.2
 Astra 62 h, the figure's record then 1,025 h). What they add is a second
 trajectory on one index, and a linear map keeps a hyperbola's date and every
 AICc gap, so each lab's AECI record is fitted as it stands, map-free.

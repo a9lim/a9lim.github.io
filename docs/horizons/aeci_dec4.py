@@ -210,3 +210,12 @@ for cl in ('Claude', 'Claude released'):
     sep2 = sum(fit_hyp(t, y)['sse'] for t, y in R2)
     print(f"  one date for {cl} and OpenAI: {grid[i]:.2f} (profile 95% {ok.min():.2f} to {ok.max():.2f}); AICc against a date each "
           f"{aicc(n, S2[i], 5) - aicc(n, sep2, 6):+.1f}")
+print("  OpenAI's v1.1 pairs against Claude's line (measured minus line, doublings; Claude's own scatter "
+      f"{LV['Claude'][3]:.2f}): " + ', '.join(f"{p[3]} {p[2] - (LV['Claude'][0] + LV['Claude'][1] * (p[1] - 150)):+.2f}"
+                                            for p in sorted(pv, key=lambda p: p[1]) if p[0] == "OpenAI"))
+from series import models
+Sf, Cf = models(); strip = lambda ms: [row(m['name'], m['t'], m['th'], m['aeci']) for m in ms]      # no labs: every pair
+with contextlib.redirect_stdout(io.StringIO()): Rb = compare('both', strip(Sf), strip(Cf))
+h = Rb['V']['hyp']; nov_b = [p[0] for m, p in zip(Sf, Rb['V']['points']) if m['name'] == 'Internal model Nov 2026'][0]
+print(f"  the figure's table with OpenAI's pairs in its map ({Rb['F']['map_n']} pairs, {1 / Rb['F']['map'][1]:.2f} points per doubling): "
+      f"{h['ts']:.2f} ({h['low']:.2f} to {h['high']:.2f}), AICc lead {Rb['lead']:+.1f}; the November model {hrs(nov_b)}")
