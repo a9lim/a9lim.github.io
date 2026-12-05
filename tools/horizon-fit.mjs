@@ -8,12 +8,9 @@
 //
 // 0. readHorizons reads the content file's two tables (the record series and
 //    the calibration-only models) into rows for the fit.
-// 1. The AECI–horizon map: least squares of log2 horizon on AECI,
-//    log2 h = b0 + b1·(AECI − 150), through the models with both values from
-//    the lab whose AECI-only models it carries into hours. Labs sit on
-//    different lines (AECI scores its own lab's models at internal settings,
-//    others' at public ones), so another lab's AECI is plotted as reported
-//    and leaves the map alone.
+// 1. The AECI–horizon map: least squares of log2 horizon on AECI through
+//    every model with both values, whatever its lab,
+//    log2 h = b0 + b1·(AECI − 150).
 // 2. Two views of the record series. "hours" takes each model's measured
 //    horizon and converts AECI-only models through the map; "aeci" takes each
 //    model's AECI and converts horizon-only models through the inverse map.
@@ -38,7 +35,9 @@
 //    by then gets no refit. Its profile runs to 1,000 years; an interval that
 //    reaches that far has no top, and its high is null.
 //
-// fitRaw returns every number unrounded; fitHorizons rounds it for the site.
+// fitRaw returns every number unrounded; fitHorizons rounds it for the site,
+// and throws unless the series is frontier models only: each beats every
+// earlier one in both views, so neither view dips.
 
 import { mdBlocksOf, parseTableBlock } from './md-table.mjs';
 
@@ -194,15 +193,13 @@ export function readHorizons(body, rel) {
     if (notes.length !== 1) throw new Error(`${rel}: expected one source note, got ${notes.length}`);
     const parseRows = (block, first) => {
         const t = parseTableBlock(block, rel);
-        const want = [first, 'Lab', 'Date', 'Horizon (min)', 'Horizon 95%', 'AECI', 'AECI 95%'];
+        const want = [first, 'Date', 'Horizon (min)', 'Horizon 95%', 'AECI', 'AECI 95%'];
         if (t.header.join('|') !== want.join('|')) throw new Error(`${rel}: table header must be ${want.join(' | ')}`);
-        return t.rows.map(([name, lab, date, th, thCi, aeci, aeciCi], i) => {
+        return t.rows.map(([name, date, th, thCi, aeci, aeciCi], i) => {
             const where = `${rel}: ${first} row ${i + 1}`;
             if (!name) throw new Error(`${where}: missing model`);
-            if (!lab) throw new Error(`${where}: missing lab`);
             const m = {
                 name,
-                lab,
                 date,
                 t: decimalYear(date, where),
                 th: reading(th, thCi, where, 'horizon', log2h),
@@ -225,20 +222,14 @@ export function readHorizons(body, rel) {
  * Every number unrounded. The analysis passes views: ['hours'] and asOf: false
  * when it needs only the main fit; a series with no converted models in the
  * requested views and fewer than three map pairs runs without a map.
- * @param {Array<{name, lab, t, th: {v, lo, hi}|null, aeci: {v, lo, hi}|null}>} series  plotted models (th in log2 hours)
- * @param {Array<{lab, th, aeci}>} calibration  extra models used only for the map
+ * @param {Array<{name, t, th: {v, lo, hi}|null, aeci: {v, lo, hi}|null}>} series  plotted models (th in log2 hours)
+ * @param {Array<{th, aeci}>} calibration  extra models used only for the map
  */
 export function fitRaw(series, calibration, { B = 2000, seed = 20261111, views = ['hours', 'aeci'], asOf = true } = {}) {
     const R = rng(seed);
 
-    // 1. map, through the pairs of the one lab whose AECI-only models it carries
-    //    (with none named, the one lab the pairs name). The table names every
-    //    model's lab; a row without one (the analysis' own) goes with that lab.
-    const both = [...series, ...calibration].filter((m) => m.th && m.aeci);
-    const named = (ms) => [...new Set(ms.map((m) => m.lab).filter(Boolean))];
-    const labs = named(series.filter((m) => !m.th)).length ? named(series.filter((m) => !m.th)) : named(both);
-    if (labs.length > 1) throw new Error(`horizon fit: the map carries one lab's models, not ${labs.join(', ')}`);
-    const pairs = both.filter((m) => !m.lab || !labs.length || m.lab === labs[0]);
+    // 1. map
+    const pairs = [...series, ...calibration].filter((m) => m.th && m.aeci);
     const needsMap = views.some((view) => series.some((m) => !(view === 'hours' ? m.th : m.aeci)));
     if (needsMap && pairs.length < 3) throw new Error('horizon fit: converted models need a map with three pairs');
     const M = pairs.length > 2 ? fitMap(pairs, R) : null;
@@ -357,6 +348,11 @@ const r3 = (v) => (Number.isFinite(v) ? Math.round(v * 1e3) / 1e3 : null);
 /** The fit as the site carries it (src/horizon-data.js): fitRaw, rounded. */
 export function fitHorizons(series, calibration, { B = 2000, seed = 20261111 } = {}) {
     const raw = fitRaw(series, calibration, { B, seed });
+    for (const [view, v] of Object.entries(raw.views)) {
+        for (let i = 1, best = v.y[0]; i < v.y.length; best = Math.max(best, v.y[i++])) {
+            if (!(v.y[i] > best)) throw new Error(`horizon fit: ${series[i].name} doesn't beat every earlier model in the ${view} view; the series takes frontier models only`);
+        }
+    }
     const m = raw.map;
     const out = { map: { b0: r4(m.b0), b1: r4(m.b1), s: r4(m.s), n: m.n }, views: {} };
     for (const [view, v] of Object.entries(raw.views)) {

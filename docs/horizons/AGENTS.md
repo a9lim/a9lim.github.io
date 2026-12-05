@@ -33,15 +33,15 @@ inside both bands. What's left is one slope: a doubling of measured horizon
 costs Claude 8.2 AECI points and OpenAI 5.5 on the pooled suite (OpenAI 5.4 on
 v1.1 too). At Claude's own slope the curves tie; at OpenAI's the hyperbola
 leads by 4.4 and the date holds still (2028.10). Since 4 December the figure
-runs on `v11_dec4` (a9's call over the pooled construction I recommended):
-the published AECI through the figure's own v1.1 map, so its date, 2027.45,
-carries that map's reach past 157.6, and the ruler stays the open question.
-On the same index OpenAI's own record doesn't ask for a singularity, and one
-date for both labs fits worse than a date each: the hyperbola's support is
-Claude's trajectory on AECI. OpenAI's measured models now show Anthropic's
-reported scores (a9's ask, 4 December), outside the map; they sit above where
-Claude's map would put them, so the AECI view fits its own date, 2027.56
-(2027.35 to 2027.88), a month after the hours view's 2027.45.
+runs on `v11_frontier` (a9's calls, over the pooled construction I
+recommended): v1.1 hours and the published AECI, the map through every model
+with both whatever its lab (15 pairs to 160.2, 5.12 points a doubling,
+scatter 0.46 doublings), and frontier models only, so neither view dips. Its
+date is 2027.83 (2027.50 to 2028.37), the hyperbola 6.9 AICc ahead, and the
+date holds still (drift tau +0.16, −0.16 years since December 2025); the
+ruler at the top stays the open question. On the same index OpenAI's own
+record doesn't ask for a singularity, and one date for both labs fits worse
+than a date each: the hyperbola's support is Claude's trajectory on AECI.
 
 ## Run it
 
@@ -75,9 +75,11 @@ numpy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
   `series.models()` with the build's own reader. Each way of building it is a
   function in `series.py`: `v11` (v1.1 hours, METR's chart; the table from
   11 November to 4 December, and what the studies of 11 to 20 November run
-  on), `v11_dec4` (the same with the 4 December AECI, OpenAI's measured
-  models scored as reported; the table since 4 December), `pooled_dec4` (METR's
-  pooled suite, the 4 December AECI, Claude's own map). `from_sources` names
+  on), `v11_dec4` (the same with the 4 December AECI; the table on the
+  morning of 4 December), `pooled_dec4` (METR's pooled suite, the 4 December
+  AECI, Claude's own map), `v11_frontier` (v1.1 hours, the 4 December AECI,
+  the map through every pair, frontier models only; the table since
+  4 December). `from_sources` names
   the one the table is built by; `python series.py` checks the table against
   it, and `series.table(build)` prints any of them as the content file's
   lines. A check, not a second source.
@@ -137,23 +139,24 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   `series.from_sources` names; a new construction is a new function there.
 - Keep the content file's dating rules: measured models by public release,
   AECI points by the chart's internal dates.
-- Records are running records: restarting one later lets in models below the
-  standing record, and a model released the same day as a better one doesn't
-  count.
+- The series is frontier models only (a9, 4 December): a model enters if no
+  earlier model beats it on horizon or on AECI, measured or reported where it
+  has the value and through the map where not, so neither view dips; the
+  build throws if one does. Restarting the record later lets in models below
+  it, and of two on one day only the better by horizon counts.
 - Take every AECI from one fit. METR's chart (21 points), the card (6
   November) and Anthropic's 4 December chart are three refits, and each
   widens the top; replace a whole column, never splice.
-- The map goes through the pairs of the lab whose AECI-only models it
-  carries (the table's Lab column), so another lab's reported AECI plots as
-  reported and leaves it alone: the labs sit on different lines (§7 of
-  `aeci_dec4.py`). Rows the analysis builds without a lab go with that lab.
-  Anthropic's GPT-4 is the June 2023 snapshot, so v1.1's March GPT-4 stays
-  unscored.
+- The map goes through every model with both a v1.1 horizon and an AECI,
+  whatever its lab (a9, 4 December); those off the frontier sit in the
+  calibration table. Anthropic's GPT-4 is the June 2023 snapshot and its Opus
+  4.1 runs without thinking, so neither pairs with a v1.1 run.
 - New names go in `series.REGISTRY`, checkpoint identities in
   `series.PAIRINGS`. Pre-release snapshots (Model 3) stay out of
   `series.PUBLIC`, or a pairing compares two snapshots.
 - A map extrapolates only as far as its calibration reaches: v1.1's stops at
-  157.6 on the 4 December fit (162 on METR's chart), the pooled suite's at
+  160.2 on the 4 December fit with every lab's pairs (157.6 with Claude's;
+  162 on METR's chart), the pooled suite's at
   177.4. A map calibrated near the top absorbs a rescaling of the top; one
   calibrated below it carries the rescaling into hours.
 
@@ -286,7 +289,17 @@ Claude's own scatter of 0.18), and o1 onward 0.6 to 1.0 below (GPT-5.4, not a
 record, 1.7). Put into the figure's map, the table's seven OpenAI pairs make
 it 4.86 points a doubling and lower every converted model by 0.65 to 0.92
 doublings (the November model 543 h); the date moves to 2027.65 (2027.40 to
-2028.03), lead +11.7. Through OpenAI's own line no OpenAI model sets a record (GPT-6.2
+2028.03), lead +11.7.
+
+**Every pair, frontier only** (`series.v11_frontier`, `aeci_dec4.py` §5;
+a9's calls, 4 December). The map takes all 15 models with a v1.1 horizon and
+an AECI (GPT-5.4 too), and the series keeps a model only if no earlier one
+beats it on either value. That drops Claude 3.5 Sonnet (October 2024) and
+3.7 Sonnet, each behind an o-series model's AECI (o1-preview 134.4, o1
+142.5), and Opus 4.5 (151.8) behind Gemini 3 Pro six days earlier, whose AECI
+is converted (152.3, 95% 146.2 to 159.0): the one exclusion that rests on
+the map. The November model is 374 h; the fit 2027.83 (2027.50 to 2028.37),
++6.9, drift tau +0.16 (double-exponential histories +0.85, p 0.04). Through OpenAI's own line no OpenAI model sets a record (GPT-6.2
 Astra 62 h, the figure's record then 1,025 h). What they add is a second
 trajectory on one index, and a linear map keeps a hyperbola's date and every
 AICc gap, so each lab's AECI record is fitted as it stands, map-free.

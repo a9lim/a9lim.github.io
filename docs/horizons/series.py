@@ -5,7 +5,7 @@ site's reader). One registry names every model across them.
     python series.py      # checks the figure's table against the sources it was made from, then prints the inputs
 
 The figure's series is the table: models() reads it. Each way of building it from the sources is a function here
-(v11, v11_dec4, pooled_dec4); from_sources names the one the figure uses, and python series.py checks the table
+(v11, v11_dec4, pooled_dec4, v11_frontier); from_sources names the one the figure uses, and python series.py checks the table
 against it. A check on the table, not a second copy of it.
 
 fable, 2026-11-11 (claude-fable-5-2). The AECI intervals and the chart dating of the early Mythos Preview
@@ -145,13 +145,14 @@ CARD = {   # name in the card: (AECI, global low, global high, local low, local 
 # ---- one registry of names. A row per model the analyses name, in the spelling of each source:
 #   the figure's (and this check's) name | METR v1.1 key | METR's 20 November name | Epoch's name | AECI chart label |
 #   Anthropic's 4 December label. Its GPT-4 is the June 2023 snapshot, not v1.1's March one, and its Opus 4.1 runs without
-#   thinking; neither is paired.
+#   thinking; neither is paired with a v1.1 run, so each has a row of its own.
 REGISTRY = [
     ('Claude 2', None, None, None, None, 'Claude 2'),
     ('GPT-2', 'gpt2', None, None, None, None),
     ('davinci-002', 'davinci_002', None, None, None, None),
     ('GPT-3.5 Turbo Instruct', 'gpt_3_5_turbo_instruct', None, None, None, None),
     ('GPT-4', 'gpt_4', 'GPT-4 0314', 'GPT-4 (Mar 2023)', None, None),
+    ('GPT-4 (Jun 2023)', None, None, None, None, 'GPT-4'),
     ('GPT-4 Turbo', 'gpt_4_1106_inspect', 'GPT-4 1106', 'GPT-4 Turbo (Nov 2023)', None, 'GPT-4 Turbo'),
     ('Claude 3 Opus', 'claude_3_opus_inspect', 'Claude 3 Opus', 'Claude 3 Opus', '3 Opus', 'Claude 3 Opus'),
     ('GPT-4 Turbo (Apr 2024)', 'gpt_4_turbo_inspect', 'GPT-4 Turbo', 'GPT-4 Turbo (Apr 2024)', None, None),
@@ -164,6 +165,7 @@ REGISTRY = [
     ('o3', 'o3_inspect', 'o3', 'o3', None, 'o3'),
     ('Claude Opus 4', 'claude_4_opus_inspect', 'Claude Opus 4', 'Claude Opus 4', 'Opus 4', 'Opus 4'),
     ('Claude Opus 4.1', 'claude_4_1_opus_inspect', 'Claude Opus 4.1', 'Claude Opus 4.1', None, None),
+    ('Claude Opus 4.1 (no thinking)', None, None, None, None, 'Opus 4.1 (no thinking)'),
     ('GPT-5', 'gpt_5_2025_08_07_inspect', 'GPT-5', 'GPT-5', None, 'GPT-5'),
     ('Claude Sonnet 4.5', None, None, 'Claude Sonnet 4.5', 'Sonnet 4.5', 'Sonnet 4.5'),
     ('Gemini 3 Pro', 'gemini_3_pro', 'Gemini 3 Pro', 'Gemini 3 Pro', None, None),
@@ -229,19 +231,15 @@ def day(t):
     y = int(t); y0 = dt.date(y, 1, 1)
     return y0 + dt.timedelta(days=round((t - y) * (dt.date(y + 1, 1, 1) - y0).days))
 
-def row(name, t, th=None, aeci=None, lab=None):
-    """One model: a decimal year, then (value, low, high) for its horizon in log2 hours and for its score, or None; and
-    its lab, which the fit's map reads (it goes through the pairs of the lab whose AECI-only models it carries)."""
-    return dict(name=name, t=float(t), th=th, aeci=aeci, lab=lab)
-def lab_of(name):
-    """The lab behind a model in the figure's spelling."""
-    return 'OpenAI' if re.match(r'(GPT|davinci|o\d)', name) else 'Google' if name.startswith('Gemini') else 'Anthropic'
+def row(name, t, th=None, aeci=None):
+    """One model: a decimal year, then (value, low, high) for its horizon in log2 hours and for its score, or None."""
+    return dict(name=name, t=float(t), th=th, aeci=aeci)
 
 def models():
     """(record series, calibration-only models): the figure's two tables, read by the site's reader (bridge.mjs)."""
     from bridge import js
     r = js('read'); tup = lambda v: None if v is None else (v['v'], v['lo'], v['hi'])
-    return tuple([row(m['name'], m['t'], tup(m['th']), tup(m['aeci']), m['lab']) for m in r[k]] for k in ('series', 'calibration'))
+    return tuple([row(m['name'], m['t'], tup(m['th']), tup(m['aeci'])) for m in r[k]] for k in ('series', 'calibration'))
 
 # ---- the figure's constructions. Each returns (record series, calibration-only models), rounded as the table prints
 # them: horizons to four figures in minutes, AECI as its source gives it.
@@ -277,26 +275,23 @@ def v11(early='chart'):
         n = ON_CHART.get(k)
         if not (sota or n): continue
         if k == EARLY and early == 'chart': t = yr(day(A[n][1]))
-        nm = NAME.get(k, k)
-        (series if sota else calibration).append(row(nm, t, tuple(_l2r(x) for x in (v, lo, hi)), score(n) if n else None, lab_of(nm)))
+        (series if sota else calibration).append(row(NAME.get(k, k), t, tuple(_l2r(x) for x in (v, lo, hi)), score(n) if n else None))
     last = A[ON_CHART[EARLY]][1]            # AECI record holders after the last measured one
-    series += [row(a[0], yr(day(a[1])), aeci=score(a[0]), lab='Anthropic') for a in AECI if a[4] and a[1] > last]
+    series += [row(a[0], yr(day(a[1])), aeci=score(a[0])) for a in AECI if a[4] and a[1] > last]
     return sorted(series, key=lambda r: r['t']), calibration
 
 def v11_dec4():
-    """v11 with Anthropic's 4 December AECI in place of METR's chart: the same v1.1 record horizons; every measured model
-    the new fit scores, OpenAI's included (at public settings; its GPT-4 is the June snapshot, not v1.1's March one, so
-    that stays unscored; the early Mythos Preview checkpoint has no point there either); and the Claude record holders on
-    the new chart after the last measured model, at its internal dates, carried into v1.1 hours by the map through the
-    seven Claude models with both values. OpenAI's scores are plotted as reported and stay out of the map, as the site's
-    fit keeps them (one lab's pairs; aeci_dec4.py §7: the labs sit on different lines)."""
+    """v11 with Anthropic's 4 December AECI in place of METR's chart (the table on the morning of 4 December): the same
+    v1.1 record horizons; the seven Claude models v1.1 also measures scored on the new fit (the early Mythos Preview
+    checkpoint has no point there, so it counts as measured only); and the Claude record holders on the new chart after
+    the last measured model, at its internal dates, carried into v1.1 hours by the map refitted on the seven."""
     S, C = v11()
-    swap = lambda m: row(m['name'], m['t'], m['th'], _dec4(m['name'], openai=True) if m['th'] else None, m['lab'])
+    swap = lambda m: row(m['name'], m['t'], m['th'], _dec4(m['name']) if m['th'] else None)
     meas, cal = [swap(m) for m in S if m['th']], [swap(m) for m in C]
-    b0, b1 = _line([m for m in [*meas, *cal] if m['aeci'] and m['lab'] == 'Anthropic'])
+    b0, b1 = _line([m for m in [*meas, *cal] if m['aeci']])
     val = lambda m: m['th'][0] if m['th'] else b0 + b1 * (m['aeci'][0] - 150)
     last = max(m['t'] for m in meas)
-    conv = [row(DEC_FIG[k], t, aeci=(a, None, None), lab='Anthropic') for k, (s, t, a) in DEC4.items() if s != 'oai' and t > last]
+    conv = [row(DEC_FIG[k], t, aeci=(a, None, None)) for k, (s, t, a) in DEC4.items() if s != 'oai' and t > last]
     return meas + _record(conv, val, max(val(m) for m in meas)), cal
 
 def pooled_dec4():
@@ -307,18 +302,41 @@ def pooled_dec4():
     stay without an AECI: on this ruler they buy a doubling with fewer AECI points than Claude's (aeci_dec4.py), and every
     model with both values enters the map, which converts only Claude models."""
     t0 = POOLED['GPT-4o'][0]
-    early = [row(NAME.get(k, k), t, tuple(_l2r(x) for x in (v, lo, hi)), lab=lab_of(NAME.get(k, k))) for t, v, k, sota, lo, hi in TH if sota and t < t0]
-    pub = [row(METR_FIG[n], t, tuple(_l2r(60 * 2 ** x) for x in th), _dec4(METR_FIG[n]), lab_of(METR_FIG[n])) for n, (t, th) in POOLED.items()]
+    early = [row(NAME.get(k, k), t, tuple(_l2r(x) for x in (v, lo, hi))) for t, v, k, sota, lo, hi in TH if sota and t < t0]
+    pub = [row(METR_FIG[n], t, tuple(_l2r(60 * 2 ** x) for x in th), _dec4(METR_FIG[n])) for n, (t, th) in POOLED.items()]
     pairs = [m for m in pub if m['aeci']]
     b0, b1 = _line(pairs)
     val = lambda m: m['th'][0] if m['th'] else b0 + b1 * (m['aeci'][0] - 150)
     floor, measured = min(m['aeci'][0] for m in pairs), {m['name'] for m in pub}
-    conv = [row(DEC_FIG[k], t, aeci=(a, None, None), lab='Anthropic') for k, (s, t, a) in DEC4.items()
+    conv = [row(DEC_FIG[k], t, aeci=(a, None, None)) for k, (s, t, a) in DEC4.items()
             if s != 'oai' and a >= floor and DEC_FIG[k] not in measured]
     rec = _record([*pub, *conv], val)
     return early + rec, [m for m in pairs if m not in rec]
 
-from_sources = v11_dec4                 # the construction the figure's table is built by (a9's call, 4 December)
+def v11_frontier():
+    """a9's construction of 4 December: METR's v1.1 horizons and Anthropic's 4 December AECI, the map through every model
+    that has both whatever its lab, and only frontier models plotted and fitted, so neither view dips. A model is on the
+    frontier if no earlier model beats it on horizon or on AECI, each value measured or reported where there is one and
+    carried through the map where not. Candidates: every v1.1 model at its public release (the early Mythos Preview
+    checkpoint at the date METR's AECI chart gave it), and every model on the 4 December chart without a v1.1 run, at
+    the chart's date. Of two on one day only the better by horizon can count; models with both values off the frontier
+    calibrate only."""
+    A = {a[0]: a for a in AECI}
+    meas = [row(NAME[k], yr(day(A[ON_CHART[k]][1])) if k == EARLY else t, tuple(_l2r(x) for x in (v, lo, hi)), _dec4(NAME[k], openai=True))
+            for t, v, k, sota, lo, hi in TH]
+    measured = {m['name'] for m in meas}
+    only = [row(DEC_FIG[k], t, aeci=(a, None, None)) for k, (s, t, a) in DEC4.items() if DEC_FIG[k] not in measured]
+    pairs = [m for m in meas if m['aeci']]
+    b0, b1 = _line(pairs)
+    hv = lambda m: m['th'][0] if m['th'] else b0 + b1 * (m['aeci'][0] - 150)
+    av = lambda m: m['aeci'][0] if m['aeci'] else 150 + (m['th'][0] - b0) / b1
+    series, bh, ba = [], -np.inf, -np.inf
+    for m in sorted([*meas, *only], key=lambda m: (m['t'], -hv(m))):
+        if hv(m) > bh and av(m) > ba and not (series and series[-1]['t'] == m['t']): series.append(m)
+        bh, ba = max(bh, hv(m)), max(ba, av(m))
+    return series, [m for m in pairs if m not in series]
+
+from_sources = v11_frontier             # the construction the figure's table is built by (a9's call, 4 December)
 
 def table(build=None):
     """The figure's two tables as a construction (from_sources by default) makes them, as lines of
@@ -330,10 +348,10 @@ def table(build=None):
     g4 = lambda x: (lambda v: f'{float(v):.0f}' if 'e+' in v else v)(f'{x:.4g}')     # four figures, never an exponent
     out = []
     for head, rows in zip(('Model', 'Calibration only'), (S, C)):
-        out += [f'| {head} | Lab | Date | Horizon (min) | Horizon 95% | AECI | AECI 95% |', '| --- | --- | --- | --- | --- | --- | --- |']
+        out += [f'| {head} | Date | Horizon (min) | Horizon 95% | AECI | AECI 95% |', '| --- | --- | --- | --- | --- | --- |']
         for r in rows:
             th = r['th'] and tuple(60 * 2 ** x for x in r['th'])
-            c = (r['name'], r['lab'], day(r['t']).isoformat(), *cells(th, g4, g4), *cells(r['aeci'], lambda x: f'{x:.{places}f}', lambda x: f'{x:.1f}'))
+            c = (r['name'], day(r['t']).isoformat(), *cells(th, g4, g4), *cells(r['aeci'], lambda x: f'{x:.{places}f}', lambda x: f'{x:.1f}'))
             out.append(re.sub(' +', ' ', '| ' + ' | '.join(c) + ' |'))      # an empty cell is "| |"
     return out
 

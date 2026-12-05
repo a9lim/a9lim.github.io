@@ -15,7 +15,7 @@ opus, 2026-12-04 (claude-opus-5-5)
 import contextlib, io, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from series import (AECI, CARD, DEC4, POOLED, TH, CHART, DEC, FIG, METR, V11, names, row, day, v11, v11_dec4, pooled_dec4, _record)
+from series import (AECI, CARD, DEC4, POOLED, TH, CHART, DEC, FIG, METR, V11, names, row, day, v11, v11_dec4, pooled_dec4, v11_frontier, _dec4, _record)
 from fit import compare, drift, fit_horizons, fit_hyp, FITS, aicc, loo, t975, hyp_at, dexp_at
 
 hrs = lambda v: f'{2 ** v:,.0f} h' if 2 ** v >= 100 else f'{2 ** v:.3g} h'
@@ -132,6 +132,7 @@ SA, CA = v11_dec4()
 runs['v11_dec4'] = compare('v11_dec4: the same construction with the 4 December AECI', SA, CA)
 SB, CB = pooled_dec4()
 runs['pooled_dec4'] = compare("pooled_dec4: METR's pooled suite, the 4 December AECI, Claude's map", SB, CB)
+runs['v11_frontier'] = compare("v11_frontier: v1.1 hours, the map through every pair, frontier models only (the figure since 4 December, a9's call)", *v11_frontier())
 runs['pooled_dec4, before November'] = compare('pooled_dec4 without the November model', [m for m in SB if m['name'] != 'Internal model Nov 2026'], CB)
 for key in ('v11_dec4', 'pooled_dec4'):
     R = runs[key]; V = R['V']
@@ -213,9 +214,8 @@ for cl in ('Claude', 'Claude released'):
 print("  OpenAI's v1.1 pairs against Claude's line (measured minus line, doublings; Claude's own scatter "
       f"{LV['Claude'][3]:.2f}): " + ', '.join(f"{p[3]} {p[2] - (LV['Claude'][0] + LV['Claude'][1] * (p[1] - 150)):+.2f}"
                                             for p in sorted(pv, key=lambda p: p[1]) if p[0] == "OpenAI"))
-from series import models
-Sf, Cf = models(); strip = lambda ms: [row(m['name'], m['t'], m['th'], m['aeci']) for m in ms]      # no labs: every pair
-with contextlib.redirect_stdout(io.StringIO()): Rb = compare('both', strip(Sf), strip(Cf))
+Sf = [row(m['name'], m['t'], m['th'], _dec4(m['name'], openai=True) if m['th'] else m['aeci']) for m in SA]   # v11_dec4, OpenAI scored
+with contextlib.redirect_stdout(io.StringIO()): Rb = compare('both', Sf, CA)
 h = Rb['V']['hyp']; nov_b = [p[0] for m, p in zip(Sf, Rb['V']['points']) if m['name'] == 'Internal model Nov 2026'][0]
-print(f"  the figure's table with OpenAI's pairs in its map ({Rb['F']['map_n']} pairs, {1 / Rb['F']['map'][1]:.2f} points per doubling): "
+print(f"  v11_dec4 with its seven OpenAI pairs in the map ({Rb['F']['map_n']} pairs, {1 / Rb['F']['map'][1]:.2f} points per doubling): "
       f"{h['ts']:.2f} ({h['low']:.2f} to {h['high']:.2f}), AICc lead {Rb['lead']:+.1f}; the November model {hrs(nov_b)}")

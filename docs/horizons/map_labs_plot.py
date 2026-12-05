@@ -1,5 +1,5 @@
-"""map-labs.png: the figure's AECI-horizon map with and without OpenAI's pairs, and where each pair sits against
-Claude's line by release date (aeci_dec4.py section 7 prints the numbers).
+"""map-labs.png: the figure's AECI-horizon map through Claude's pairs and through every pair, and where each pair sits
+against Claude's line by release date (aeci_dec4.py section 7 prints the numbers).
 
     python map_labs_plot.py
 
@@ -9,8 +9,9 @@ import os, sys
 import numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-from series import models
+from series import models, DEC4, FIG_DEC
 S, C = models(); pairs = [m for m in [*S, *C] if m['th'] and m['aeci']]
+for m in pairs: m['lab'] = 'OpenAI' if DEC4[FIG_DEC[m['name']]][0] == 'oai' else 'Anthropic'
 def line(P):
     b1, b0 = np.polyfit([m['aeci'][0] - 150 for m in P], [m['th'][0] for m in P], 1); return b0, b1
 Lc, Lb, Lo = line([m for m in pairs if m['lab'] == 'Anthropic']), line(pairs), line([m for m in pairs if m['lab'] == 'OpenAI'])
@@ -20,8 +21,8 @@ plt.rcParams.update({'font.family': 'serif', 'font.size': 9, 'axes.edgecolor': I
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(13, 5), gridspec_kw=dict(width_ratios=[1.35, 1]))
 H2 = lambda v: 2.0 ** np.asarray(v)
 xs = np.linspace(120, 188, 200)
-a1.plot(xs, H2(Lc[0] + Lc[1] * (xs - 150)), color=INK['accent'], lw=1.2, label=f"Claude's pairs only (the figure): {1 / Lc[1]:.2f} points per doubling")
-a1.plot(xs, H2(Lb[0] + Lb[1] * (xs - 150)), color=INK['muted'], lw=1, ls=(0, (4, 2)), label=f"both labs' pairs: {1 / Lb[1]:.2f} points per doubling")
+a1.plot(xs, H2(Lc[0] + Lc[1] * (xs - 150)), color=INK['accent'], lw=1.2, label=f"Claude's pairs only (the figure until 4 December): {1 / Lc[1]:.2f} points per doubling")
+a1.plot(xs, H2(Lb[0] + Lb[1] * (xs - 150)), color=INK['muted'], lw=1, ls=(0, (4, 2)), label=f"every pair (the figure since 4 December): {1 / Lb[1]:.2f} points per doubling")
 a1.plot(xs, H2(Lo[0] + Lo[1] * (xs - 150)), color=INK['prussian'], lw=0.8, ls=(0, (1, 2)), label=f"OpenAI's pairs only: {1 / Lo[1]:.2f}")
 for lab, col, mk in (('Anthropic', INK['accent'], 'D'), ('OpenAI', INK['prussian'], 'o')):
     P = [m for m in pairs if m['lab'] == lab]
@@ -40,7 +41,7 @@ for L, col, dy in ((Lc, INK['accent'], 6), (Lb, INK['muted'], -12)):
 a1.set_yscale('log'); a1.set_xlim(120, 190); a1.set_ylim(0.04, 3000)
 a1.set_xlabel("Anthropic's AECI, 4 December (open: Claude models with no horizon, carried by each line)")
 a1.set_ylabel('METR v1.1 50% time horizon (hours)')
-a1.set_title('(a) the map, with and without OpenAI\'s pairs', loc='left', fontsize=10, color=INK['text'])
+a1.set_title('(a) the map, through Claude\'s pairs and through every pair', loc='left', fontsize=10, color=INK['text'])
 a1.legend(fontsize=7, frameon=False, loc='upper left')
 # (b) residuals from Claude's line, by release date
 for lab, col, mk in (('Anthropic', INK['accent'], 'D'), ('OpenAI', INK['prussian'], 'o')):

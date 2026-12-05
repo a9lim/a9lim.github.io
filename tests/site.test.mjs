@@ -10,7 +10,6 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parseMarkdown, splitMarkdownTableRow } from '../site/src/markdown.js';
 import { SECURITY_HEADERS } from '../worker/http.js';
-import { fitRaw } from '../tools/horizon-fit.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const DIST = join(ROOT, 'dist');
@@ -96,13 +95,4 @@ test('every data-i18n key in the shell resolves', () => {
   const keys = new Set([...i18n.matchAll(/^\s*(?:'([^']+)'|"([^"]+)"):/gm)].map(m => m[1] || m[2]));
   const used = [...html.matchAll(/data-i18n(?:-title|-aria|-content|-alt|-href)?="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual([...new Set(used.filter(k => !keys.has(k)))], []);
-});
-
-test("the horizon map goes through one lab's pairs, so another lab's reported AECI can't move it", () => {
-  const row = (name, lab, t, th, aeci) => ({ name, lab, t, th: th == null ? null : { v: th, lo: null, hi: null }, aeci: aeci == null ? null : { v: aeci, lo: null, hi: null } });
-  const own = [120, 130, 140, 150].map((a, i) => row(`a${i}`, 'A', 2020 + i, 0.2 * (a - 150) + 0.01 * (i % 2), a));
-  const other = [row('b0', 'B', 2021.5, 5, 120), row('b1', 'B', 2022.5, -5, 160)];
-  const { map } = fitRaw([...own, row('a-late', 'A', 2024, null, 170)], other, { B: 10, views: ['hours'], asOf: false });
-  assert.equal(map.n, own.length);
-  assert.ok(Math.abs(map.b1 - 0.2) < 0.01);
 });
