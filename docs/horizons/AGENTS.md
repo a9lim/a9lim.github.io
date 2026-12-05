@@ -38,7 +38,10 @@ the published AECI through the figure's own v1.1 map, so its date, 2027.45,
 carries that map's reach past 157.6, and the ruler stays the open question.
 On the same index OpenAI's own record doesn't ask for a singularity, and one
 date for both labs fits worse than a date each: the hyperbola's support is
-Claude's trajectory on AECI.
+Claude's trajectory on AECI. OpenAI's measured models now show Anthropic's
+reported scores (a9's ask, 4 December), outside the map; they sit above where
+Claude's map would put them, so the AECI view fits its own date, 2027.56
+(2027.35 to 2027.88), a month after the hours view's 2027.45.
 
 ## Run it
 
@@ -71,8 +74,8 @@ numpy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
   `series.models()` with the build's own reader. Each way of building it is a
   function in `series.py`: `v11` (v1.1 hours, METR's chart; the table from
   11 November to 4 December, and what the studies of 11 to 20 November run
-  on), `v11_dec4` (the same with the 4 December AECI; the table since 4
-  December), `pooled_dec4` (METR's
+  on), `v11_dec4` (the same with the 4 December AECI, OpenAI's measured
+  models scored as reported; the table since 4 December), `pooled_dec4` (METR's
   pooled suite, the 4 December AECI, Claude's own map). `from_sources` names
   the one the table is built by; `python series.py` checks the table against
   it, and `series.table(build)` prints any of them as the content file's
@@ -139,9 +142,12 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
 - Take every AECI from one fit. METR's chart (21 points), the card (6
   November) and Anthropic's 4 December chart are three refits, and each
   widens the top; replace a whole column, never splice.
-- A map converts only Claude models, so give OpenAI's models no AECI in the
-  table: every model with both values enters the map, and OpenAI's buy a
-  doubling with fewer points.
+- The map goes through the pairs of the lab whose AECI-only models it
+  carries (the table's Lab column), so another lab's reported AECI plots as
+  reported and leaves it alone: the labs sit on different lines (§7 of
+  `aeci_dec4.py`). Rows the analysis builds without a lab go with that lab.
+  Anthropic's GPT-4 is the June 2023 snapshot, so v1.1's March GPT-4 stays
+  unscored.
 - New names go in `series.REGISTRY`, checkpoint identities in
   `series.PAIRINGS`. Pre-release snapshots (Model 3) stay out of
   `series.PUBLIC`, or a pairing compares two snapshots.

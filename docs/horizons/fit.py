@@ -42,7 +42,7 @@ def fit_horizons(series, calibration=(), B=2000, seed=20261111, views=('hours', 
     """tools/horizon-fit.mjs fitRaw on these rows: the map, then in each view a hyperbola and a double exponential with
     95% bootstrap bands, point intervals for converted models, every number unrounded. (Its header describes the fit.)"""
     obj = lambda v: None if v is None else dict(v=float(v[0]), lo=None if v[1] is None else float(v[1]), hi=None if v[2] is None else float(v[2]))
-    rows = lambda ms: [dict(name=m['name'], t=float(m['t']), th=obj(m['th']), aeci=obj(m['aeci'])) for m in ms]
+    rows = lambda ms: [dict(name=m['name'], lab=m.get('lab'), t=float(m['t']), th=obj(m['th']), aeci=obj(m['aeci'])) for m in ms]
     r = js('fit', series=rows(series), calibration=rows(calibration), B=B, seed=seed, views=list(views), asOf=False)
     m = r['map']
     out = dict(map=None if m is None else (m['b0'], m['b1']), views={})
