@@ -3,7 +3,7 @@ heading: Now
 ---
 | key | value |
 | --- | --- |
-| Location | The Midwest |
+| Location | San Francisco |
 | Workflow | Claude Code, Codex |
 | Supplements | Choline, Creatine, Fish oil, Semax |
 | Languages | English (native), Chinese (heritage) |
