@@ -6,7 +6,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { parseMarkdown, mdEsc } from '../site/src/markdown.js';
-import { mdBlocksOf, parseTableBlock } from './md-table.mjs';
+import { mdBlocksOf } from './md-table.mjs';
 import { fitHorizons, readHorizons } from './horizon-fit.mjs';
 import { convertTex, renderPaperBody } from './tex-to-post.mjs';
 import { buildFontSubsets } from './subset-fonts.mjs';
@@ -131,7 +131,7 @@ function contentIndex(dir) {
   const index = new Map();
   for (const d of dirs) {
     for (const f of readdirSync(join(ROOT, d))) {
-      if (!f.endsWith('.md') || f.endsWith('.ja.md')) continue;
+      if (!f.endsWith('.md')) continue;
       index.set(f.replace(/\.md$/, ''), d);
     }
   }
@@ -143,25 +143,17 @@ function contentSlugs(dir) {
   return [...contentIndex(dir).keys()];
 }
 
-// Each content file may have a parallel `{slug}.ja.md` translation.
-function loadContentPair(dir, slug) {
+function loadContent(dir, slug) {
   const base = contentIndex(dir).get(slug);
   if (!base) throw new Error(`${dir}/${slug}.md: not found`);
-  const enRel = `${base}/${slug}.md`;
-  const jaRel = `${base}/${slug}.ja.md`;
-  const en = parseFrontmatter(enRel);
-  const ja = existsSync(join(ROOT, jaRel)) ? parseFrontmatter(jaRel) : null;
-  return { slug, meta: en.meta, body: en.body, ja, draft: base !== dir, enRel, jaRel };
+  const rel = `${base}/${slug}.md`;
+  const { meta, body } = parseFrontmatter(rel);
+  return { slug, meta, body, draft: base !== dir, rel };
 }
 
-// --- tags: display labels are translated, slugs are not ---
+// --- tags ---
 
-/**
- * Stable URL key for a tag. `?tag=` always carries the slug of the English
- * label, so a filtered link survives a language switch and means the same
- * thing in both. Localized labels are looked up positionally, which is why
- * checkTagPair below refuses a JA list of a different length.
- */
+/** Stable URL key for a tag: `?tag=` carries the slug of its label. */
 function tagSlug(t) {
   return String(t).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
@@ -182,11 +174,8 @@ function tagSlugs(tags, source) {
   return slugs;
 }
 
-function checkTagPair(en, ja, field, source) {
-  if (!Array.isArray(en)) throw new Error(`${source}: ${field} must be a list`);
-  if (ja != null && (!Array.isArray(ja) || ja.length !== en.length)) {
-    throw new Error(`${source}: EN/JA ${field} count mismatch (${en.length} vs ${Array.isArray(ja) ? ja.length : 'not a list'})`);
-  }
+function checkTagList(tags, field, source) {
+  if (!Array.isArray(tags)) throw new Error(`${source}: ${field} must be a list`);
 }
 
 // --- posts: content/posts/*.md → posts.json ---
@@ -210,7 +199,7 @@ function postLinks(value, source) {
 }
 
 const postEntries = contentSlugs('content/posts')
-  .map(slug => loadContentPair('content/posts', slug))
+  .map(slug => loadContent('content/posts', slug))
   .sort((a, b) => (a.meta.date < b.meta.date ? 1 : -1));
 const postEntryBySlug = new Map(postEntries.map(p => [p.slug, p]));
 
@@ -230,14 +219,11 @@ const paperPdfs = [];
 for (const p of postEntries) {
   if (p.meta.paper == null) continue;
   if (p.body.trim()) {
-    throw new Error(`${p.enRel}: declares paper: ${p.meta.paper} but also has a body — the body is generated from the .tex, so only frontmatter belongs here`);
-  }
-  if (p.ja) {
-    throw new Error(`${p.enRel}: paper posts have no translated sibling (${p.jaRel}); the converter reads one .tex`);
+    throw new Error(`${p.rel}: declares paper: ${p.meta.paper} but also has a body — the body is generated from the .tex, so only frontmatter belongs here`);
   }
   const tex = join(PAPER_DIR, `${p.meta.paper}.tex`);
   if (!existsSync(tex)) {
-    throw new Error(`${p.enRel}: no papers/ogdoad/writeups/${p.meta.paper}.tex — run \`git submodule update --init papers/ogdoad\``);
+    throw new Error(`${p.rel}: no papers/ogdoad/writeups/${p.meta.paper}.tex — run \`git submodule update --init papers/ogdoad\``);
   }
   const converted = convertTex(tex);
   p.body = renderPaperBody(converted);
@@ -247,9 +233,9 @@ for (const p of postEntries) {
   const pdfLink = (p.meta.links || []).map(String).find(l => l.split('|')[0].trim() === 'pdf');
   if (pdfLink) {
     const dest = pdfLink.split('|')[1].trim();
-    if (!dest.startsWith('/')) throw new Error(`${p.enRel}: pdf link must be site-absolute, got "${dest}"`);
+    if (!dest.startsWith('/')) throw new Error(`${p.rel}: pdf link must be site-absolute, got "${dest}"`);
     const src = join(PAPER_DIR, `${p.meta.paper}.pdf`);
-    if (!existsSync(src)) throw new Error(`${p.enRel}: no typeset ${p.meta.paper}.pdf beside the .tex`);
+    if (!existsSync(src)) throw new Error(`${p.rel}: no typeset ${p.meta.paper}.pdf beside the .tex`);
     paperPdfs.push([dest.replace(/^\//, ''), src]);
   }
 
@@ -261,26 +247,22 @@ for (const p of postEntries) {
 const posts = [];
 for (const p of postEntries) {
   for (const req of ['title', 'date', 'tag', 'excerpt']) {
-    if (p.meta[req] == null) throw new Error(`${p.enRel}: missing ${req}`);
+    if (p.meta[req] == null) throw new Error(`${p.rel}: missing ${req}`);
   }
-  checkTagPair(p.meta.tag, p.ja && p.ja.meta.tag, 'tag', p.enRel);
+  checkTagList(p.meta.tag, 'tag', p.rel);
   posts.push({
     slug: p.slug,
     ...(p.draft && { draft: true }),
     title: p.meta.title,
-    ...(p.ja && p.ja.meta.title && { title_ja: p.ja.meta.title }),
     date: p.meta.date,
     ...(p.meta.updated && { updated: p.meta.updated }),
     tag: p.meta.tag,
-    tagSlugs: tagSlugs(p.meta.tag, p.enRel),
-    ...(p.ja && p.ja.meta.tag && { tag_ja: p.ja.meta.tag }),
+    tagSlugs: tagSlugs(p.meta.tag, p.rel),
     excerpt: p.meta.excerpt,
-    ...(p.ja && p.ja.meta.excerpt && { excerpt_ja: p.ja.meta.excerpt }),
     // Optional byline for papers: who produced the work, and the artifacts it
     // stands on. Rendered opposite the date/tag line, not in the body.
     ...(p.meta.authors && { authors: p.meta.authors }),
-    ...(p.meta.links && { links: postLinks(p.meta.links, p.enRel) }),
-    ...(p.ja && { translations: ['ja'] }),
+    ...(p.meta.links && { links: postLinks(p.meta.links, p.rel) }),
   });
 }
 emit('posts.json', JSON.stringify(posts, null, 2) + '\n');
@@ -292,7 +274,7 @@ console.log(`posts.json: ${posts.length} posts (from content/posts/${draftPostCo
 // and feeds all read this same file, so the paper reaches every surface.
 for (const p of postEntries) {
   if (p.meta.paper == null) continue;
-  const front = readText(p.enRel).trimEnd();
+  const front = readText(p.rel).trimEnd();
   emit(`content/posts/${p.slug}.md`, `${front}\n\n${p.body}\n`);
 }
 for (const [dest, src] of paperPdfs) emitBinary(dest, src);
@@ -303,9 +285,9 @@ if (paperPdfs.length) {
 // --- projects: content/projects/*.md → src/projects.js + worker SSR data ---
 
 const projectEntries = contentSlugs('content/projects')
-  .map(slug => loadContentPair('content/projects', slug))
+  .map(slug => loadContent('content/projects', slug))
   .sort((a, b) => (a.meta.order ?? 1e9) - (b.meta.order ?? 1e9));
-const projectRel = new Map(projectEntries.map(p => [p.slug, p.enRel]));
+const projectRel = new Map(projectEntries.map(p => [p.slug, p.rel]));
 
 // Package distributions are intentionally a flat frontmatter list because
 // the content parser only accepts scalar values and scalar lists. Each entry
@@ -328,38 +310,33 @@ function parsePackages(value, rel) {
 
 const projectsData = projectEntries.map(p => {
   for (const req of ['title', 'external', 'emoji', 'tags']) {
-    if (p.meta[req] == null) throw new Error(`${p.enRel}: missing ${req}`);
+    if (p.meta[req] == null) throw new Error(`${p.rel}: missing ${req}`);
   }
   if (typeof p.meta.external !== 'boolean') {
-    throw new Error(`${p.enRel}: external must be true or false`);
+    throw new Error(`${p.rel}: external must be true or false`);
   }
-  checkTagPair(p.meta.tags, p.ja && p.ja.meta.tags, 'tags', p.enRel);
+  checkTagList(p.meta.tags, 'tags', p.rel);
   // The card vocabulary is deliberately small and the footer is a fixed slot:
   // one tag does not distinguish an entry, five overflow the card on mobile.
   if (p.meta.tags.length < 2 || p.meta.tags.length > 4) {
-    throw new Error(`${p.enRel}: expected 2-4 tags, got ${p.meta.tags.length}`);
+    throw new Error(`${p.rel}: expected 2-4 tags, got ${p.meta.tags.length}`);
   }
   if (Object.hasOwn(p.meta, 'kind')) {
-    throw new Error(`${p.enRel}: kind is redundant; external is authoritative`);
+    throw new Error(`${p.rel}: kind is redundant; external is authoritative`);
   }
   if (typeof p.meta.emoji !== 'string' || !p.meta.emoji.trim()) {
-    throw new Error(`${p.enRel}: emoji must be a non-empty string`);
+    throw new Error(`${p.rel}: emoji must be a non-empty string`);
   }
-  if (!p.ja) throw new Error(`${p.enRel}: missing .ja.md sibling`);
   const longDesc = p.body.trim();
-  const longDescJa = p.ja.body.trim();
-  if (!longDesc) throw new Error(`${p.enRel}: missing description body`);
-  if (!longDescJa) throw new Error(`${p.jaRel}: missing description body`);
+  if (!longDesc) throw new Error(`${p.rel}: missing description body`);
   return {
     slug: p.slug,
     ...(p.meta.href && { href: p.meta.href }),
     title: p.meta.title,
     longDesc,
-    longDesc_ja: longDescJa,
-    packages: parsePackages(p.meta.packages, p.enRel),
+    packages: parsePackages(p.meta.packages, p.rel),
     tags: p.meta.tags,
-    tagSlugs: tagSlugs(p.meta.tags, p.enRel),
-    tags_ja: p.ja.meta.tags,
+    tagSlugs: tagSlugs(p.meta.tags, p.rel),
     emoji: p.meta.emoji,
     external: p.meta.external,
     ...(p.meta.major && { major: true }),
@@ -483,11 +460,9 @@ console.log(`submodule SEO: ${simDocs.length} about pages synchronized`);
     if (p.href) o.push(`        href: ${JSON.stringify(p.href)},`);
     o.push(`        title: ${JSON.stringify(p.title)},`);
     o.push(`        longDesc: ${JSON.stringify(p.longDesc)},`);
-    o.push(`        longDesc_ja: ${JSON.stringify(p.longDesc_ja)},`);
     if (p.packages.length) o.push(`        packages: ${JSON.stringify(p.packages)},`);
     o.push(`        tags: ${JSON.stringify(p.tags)},`);
     o.push(`        tagSlugs: ${JSON.stringify(p.tagSlugs)},`);
-    o.push(`        tags_ja: ${JSON.stringify(p.tags_ja)},`);
     o.push(`        emoji: ${JSON.stringify(p.emoji)},`);
     o.push(`        external: ${p.external},`);
     if (p.major) o.push('        major: true,');
@@ -508,90 +483,49 @@ ${lines.join('\n')}
   console.log(`src/projects.js: ${projectsData.length} cards (from content/projects/)`);
 }
 
-// --- homepage: content/home/*.md → index.html regions + i18n dict + home-data ---
+// --- homepage: content/home/*.md → index.html regions + home-data ---
 //
-// Each card is one file (+ optional .ja.md). The build renders the EN
-// markdown into `<!-- content:{name} -->…<!-- /content:{name} -->` regions
-// in index.html and emits matching dictionary entries into the generated
-// sections of i18n.js. Paragraphs with inline links/emphasis are split into
-// per-segment spans mechanically — the old hand-maintained pre/link/post
-// keys, but machine-made and structurally validated against the JA text.
+// Each card is one file. The build renders it into the matching
+// `<!-- content:{name} -->…<!-- /content:{name} -->` region of index.html, so
+// the shipped page carries every word without waiting on script.
 
 const homeCards = {};
-for (const slug of contentSlugs('content/home')) homeCards[slug] = loadContentPair('content/home', slug);
-for (const req of ['site', 'bio', 'contact', 'now', 'hyperfixation', 'predictions',
-  'ask-me-about', 'other-things', 'horizons']) {
+for (const slug of contentSlugs('content/home')) homeCards[slug] = loadContent('content/home', slug);
+const HOME_CARDS = ['site', 'bio', 'contact', 'reading', 'horizons'];
+for (const req of HOME_CARDS) {
   if (!homeCards[req]) throw new Error(`content/home/${req}.md missing`);
 }
-
-function parseListBlock(block, rel) {
-  return block.split('\n').filter(l => l.trim()).map(l => {
-    const m = l.match(/^[-*+]\s+(.*)$/);
-    if (!m) throw new Error(rel + ': expected a list item, got: ' + l);
-    return m[1];
-  });
+// A card file with no region would be dropped without a word.
+for (const slug of Object.keys(homeCards)) {
+  if (!HOME_CARDS.includes(slug)) throw new Error(`content/home/${slug}.md: no region renders this card`);
 }
 
-const i18nEn = {};
-const i18nJa = {};
-
-function i18nScalar(key, en, ja) {
-  i18nEn[key] = en;
-  if (ja != null) i18nJa[key] = ja;
-}
-
-// Tokenize markdown inline syntax into translatable segments.
-function segmentInline(text) {
-  const tokens = [];
+// Inline markdown (links, strong, em, code) as HTML. External links open in a
+// new tab; hrefs must be site-absolute or https.
+function inlineHtml(text, rel) {
   const re = /\[([^\]]+)\]\(([^)]+)\)|\*\*(.+?)\*\*|\*(.+?)\*|`([^`]+)`/g;
-  let last = 0, m;
+  let out = '', last = 0, m;
   while ((m = re.exec(text))) {
-    if (m.index > last) tokens.push({ type: 'text', text: text.slice(last, m.index) });
-    if (m[1] !== undefined) tokens.push({ type: 'link', text: m[1], href: m[2] });
-    else if (m[3] !== undefined) tokens.push({ type: 'strong', text: m[3] });
-    else if (m[4] !== undefined) tokens.push({ type: 'em', text: m[4] });
-    else tokens.push({ type: 'code', text: m[5] });
+    out += mdEsc(text.slice(last, m.index));
+    if (m[1] !== undefined) {
+      const href = m[2];
+      if (!href.startsWith('/') && !href.startsWith('https://')) {
+        throw new Error(`${rel}: link "${m[1]}" must be site-absolute or https, got "${href}"`);
+      }
+      const ext = href.startsWith('https://') ? ' target="_blank" rel="noopener noreferrer"' : '';
+      out += `<a href="${mdEsc(href)}"${ext}>${mdEsc(m[1])}</a>`;
+    } else if (m[3] !== undefined) out += `<strong>${mdEsc(m[3])}</strong>`;
+    else if (m[4] !== undefined) out += `<em>${mdEsc(m[4])}</em>`;
+    else out += `<code>${mdEsc(m[5])}</code>`;
     last = re.lastIndex;
   }
-  if (last < text.length) tokens.push({ type: 'text', text: text.slice(last) });
-  return tokens;
+  return out + mdEsc(text.slice(last));
 }
 
-// Render one translatable inline block as an element with data-i18n hooks,
-// registering EN/JA dictionary entries. Multi-segment blocks are validated:
-// the JA translation must have the same segment structure (and link targets)
-// as the EN source, so a dropped link in a translation fails the build.
-function i18nBlock(tag, key, en, ja, rel, attrs = '') {
-  const enToks = segmentInline(en);
-  const jaToks = ja != null ? segmentInline(ja) : null;
-  if (jaToks) {
-    if (jaToks.length !== enToks.length) {
-      throw new Error(`${rel}: EN/JA segment count mismatch for ${key} (${enToks.length} vs ${jaToks.length})`);
-    }
-    enToks.forEach((t, i) => {
-      if (t.type !== jaToks[i].type) throw new Error(`${rel}: EN/JA segment type mismatch at ${key}.s${i} (${t.type} vs ${jaToks[i].type})`);
-      if (t.type === 'link' && t.href !== jaToks[i].href) throw new Error(`${rel}: EN/JA link href mismatch at ${key}.s${i}`);
-    });
+function requireMeta(card, keys) {
+  for (const k of keys) {
+    if (typeof card.meta[k] !== 'string' || !card.meta[k].trim()) throw new Error(`${card.rel}: missing ${k}`);
   }
-  if (enToks.length === 1 && enToks[0].type === 'text') {
-    i18nScalar(key, enToks[0].text, jaToks ? jaToks[0].text : null);
-    return `<${tag}${attrs} data-i18n="${key}">${mdEsc(enToks[0].text)}</${tag}>`;
-  }
-  let inner = '';
-  enToks.forEach((t, i) => {
-    const k = `${key}.s${i}`;
-    i18nScalar(k, t.text, jaToks ? jaToks[i].text : null);
-    if (t.type === 'link') {
-      const ext = /^https?:\/\//.test(t.href) ? ' target="_blank" rel="noopener noreferrer"' : '';
-      inner += `<a href="${t.href}"${ext} data-i18n="${k}">${mdEsc(t.text)}</a>`;
-    } else if (t.type === 'text') {
-      inner += `<span data-i18n="${k}">${mdEsc(t.text)}</span>`;
-    } else {
-      const tg = t.type === 'strong' ? 'strong' : t.type === 'em' ? 'em' : 'code';
-      inner += `<${tg} data-i18n="${k}">${mdEsc(t.text)}</${tg}>`;
-    }
-  });
-  return `<${tag}${attrs}>${inner}</${tag}>`;
 }
 
 const regions = {};
@@ -600,139 +534,46 @@ const IND = '                '; // base indent inside home cards (4 levels)
 // bio — prose paragraphs
 {
   const c = homeCards['bio'];
-  const en = mdBlocksOf(c.body), ja = mdBlocksOf(c.ja.body);
-  if (en.length !== ja.length) throw new Error(`${c.enRel}: EN/JA paragraph count mismatch`);
-  regions.bio = en.map((p, i) => IND + '    ' + i18nBlock('p', `c.bio.p${i + 1}`, p, ja[i], c.enRel)).join('\n');
+  regions.bio = mdBlocksOf(c.body).map(p => IND + '    ' + `<p>${inlineHtml(p, c.rel)}</p>`).join('\n');
 }
 
 // contact — heading + blurb (socials list stays hand-edited in index.html)
 {
   const c = homeCards['contact'];
-  i18nScalar('c.contact.h', c.meta.heading, c.ja.meta.heading);
-  const en = mdBlocksOf(c.body), ja = mdBlocksOf(c.ja.body);
+  requireMeta(c, ['heading']);
   regions.contact = [
-    IND + `<h3 id="home-contact-h" data-i18n="c.contact.h">${mdEsc(c.meta.heading)}</h3>`,
-    IND + i18nBlock('p', 'c.contact.p1', en[0], ja[0], c.enRel),
+    IND + `<h3 id="home-contact-h">${mdEsc(c.meta.heading)}</h3>`,
+    ...mdBlocksOf(c.body).map(p => IND + `<p>${inlineHtml(p, c.rel)}</p>`),
   ].join('\n');
 }
 
-// now — heading + 2-col table → SSR fallback <dl> rows + home-data pairs
-let homeNow, homeNowJa;
+// reading — a label, the title of what's being read, a note, and a link to it
 {
-  const c = homeCards['now'];
-  i18nScalar('c.now.h', c.meta.heading, c.ja.meta.heading);
-  const t = parseTableBlock(c.body, c.enRel);
-  const tja = parseTableBlock(c.ja.body, c.jaRel);
-  if (t.rows.length !== tja.rows.length) throw new Error(`${c.enRel}: EN/JA row count mismatch`);
-  homeNow = t.rows;
-  homeNowJa = tja.rows;
-  const dl = t.rows.map(([k, v], i) => {
-    i18nScalar(`c.now.r${i}.k`, k, tja.rows[i][0]);
-    i18nScalar(`c.now.r${i}.v`, v, tja.rows[i][1]);
-    return IND + `        <dt class="home-now-k" data-i18n="c.now.r${i}.k">${mdEsc(k)}</dt><dd class="home-now-v" data-i18n="c.now.r${i}.v">${mdEsc(v)}</dd>`;
-  }).join('\n');
-  regions.now = [
-    IND + `    <h2 class="home-h" id="home-now-heading" data-i18n="c.now.h">${mdEsc(c.meta.heading)}</h2>`,
-    IND + '    <!-- home.js re-renders this dl from home-data.json on hydration; these rows are the SSR fallback. -->',
-    IND + '    <dl class="home-now" id="home-now">',
-    dl,
-    IND + '    </dl>',
+  const c = homeCards['reading'];
+  requireMeta(c, ['label', 'title', 'link', 'linkLabel']);
+  if (!c.meta.link.startsWith('https://')) throw new Error(`${c.rel}: link must be https`);
+  regions.reading = [
+    IND + `<h2 class="home-h" id="home-reading-heading">${mdEsc(c.meta.label)}</h2>`,
+    IND + `<h3 class="home-reading-title">${mdEsc(c.meta.title)}</h3>`,
+    ...mdBlocksOf(c.body).map(p => IND + `<p class="home-reading-body">${inlineHtml(p, c.rel)}</p>`),
+    IND + `<a class="home-reading-link" href="${mdEsc(c.meta.link)}" target="_blank" rel="noopener noreferrer">${mdEsc(c.meta.linkLabel)}</a>`,
   ].join('\n');
 }
 
-// hyperfixation — heading label from frontmatter; card body is JS-hydrated
-let homeFix, homeFixJa;
-{
-  const c = homeCards['hyperfixation'];
-  i18nScalar('c.fix.label', c.meta.label, c.ja.meta.label);
-  const body = mdBlocksOf(c.body).join('\n\n');
-  const bodyJa = mdBlocksOf(c.ja.body).join('\n\n');
-  homeFix = { label: c.meta.label, title: c.meta.title, body, link: c.meta.link, linkLabel: c.meta.linkLabel };
-  homeFixJa = { label: c.ja.meta.label, title: c.ja.meta.title, body: bodyJa, link: c.ja.meta.link, linkLabel: c.ja.meta.linkLabel };
-  regions.hyperfixation = IND + `    <h2 class="home-h" id="home-fix-heading"><span id="home-fix-label" data-i18n="c.fix.label">${mdEsc(c.meta.label)}</span></h2>`;
-}
-
-// predictions — heading, rows, and column labels from table
-let homePred, homePredJa;
-{
-  const c = homeCards['predictions'];
-  i18nScalar('c.pred.h', c.meta.heading, c.ja.meta.heading);
-  const t = parseTableBlock(c.body, c.enRel);
-  const tja = parseTableBlock(c.ja.body, c.jaRel);
-  if (t.rows.length !== tja.rows.length) throw new Error(`${c.enRel}: EN/JA row count mismatch`);
-  homePred = t.rows;
-  homePredJa = tja.rows;
-  const ths = t.header.map((h, i) => {
-    i18nScalar(`c.pred.th${i}`, h, tja.header[i]);
-    return `<th scope="col" data-i18n="c.pred.th${i}">${mdEsc(h)}</th>`;
-  }).join('');
-  regions.predictions = [
-    IND + `    <h2 class="home-h" id="home-pred-heading" data-i18n="c.pred.h">${mdEsc(c.meta.heading)}</h2>`,
-    IND + '    <table class="home-pred" id="home-pred">',
-    IND + '        <thead>',
-    IND + `            <tr>${ths}</tr>`,
-    IND + '        </thead>',
-    IND + '        <tbody></tbody>',
-    IND + '    </table>',
-  ].join('\n');
-}
-
-// ask-me-about — chips list (JS-hydrated) + optional contact hint paragraph
-let homeChips, homeChipsJa;
-{
-  const c = homeCards['ask-me-about'];
-  i18nScalar('c.ama.h', c.meta.heading, c.ja.meta.heading);
-  const [listEn, hintEn] = mdBlocksOf(c.body);
-  const [listJa, hintJa] = mdBlocksOf(c.ja.body);
-  homeChips = parseListBlock(listEn, c.enRel);
-  homeChipsJa = parseListBlock(listJa, c.jaRel);
-  if (homeChips.length !== homeChipsJa.length) throw new Error(`${c.enRel}: EN/JA chip count mismatch`);
-  if ((hintEn === undefined) !== (hintJa === undefined)) {
-    throw new Error(`${c.enRel}: EN/JA hint presence mismatch`);
-  }
-  const region = [
-    IND + `    <h2 class="home-h" id="home-ama-heading" data-i18n="c.ama.h">${mdEsc(c.meta.heading)}</h2>`,
-    IND + '    <div class="home-chips" id="home-chips"></div>',
-  ];
-  if (hintEn !== undefined) {
-    region.push(IND + '    ' + i18nBlock('p', 'c.ama.hint', hintEn, hintJa, c.enRel, ' class="home-chips-hint"'));
-  }
-  regions['ask-me-about'] = region.join('\n');
-}
-
-// other-things — heading + list
-{
-  const c = homeCards['other-things'];
-  i18nScalar('c.other.h', c.meta.heading, c.ja.meta.heading);
-  const en = parseListBlock(mdBlocksOf(c.body)[0], c.enRel);
-  const ja = parseListBlock(mdBlocksOf(c.ja.body)[0], c.jaRel);
-  if (en.length !== ja.length) throw new Error(`${c.enRel}: EN/JA item count mismatch`);
-  regions['other-things'] = [
-    IND + `    <h2 class="home-h" id="home-other-heading" data-i18n="c.other.h">${mdEsc(c.meta.heading)}</h2>`,
-    IND + '    <ul class="home-other">',
-    ...en.map((li, i) => IND + '        ' + i18nBlock('li', `c.other.li${i + 1}`, li, ja[i], 'content/home/other-things.md')),
-    IND + '    </ul>',
-  ].join('\n');
-}
-
-// horizons — the time-horizon figure (site/src/horizon.js). Copy goes to the
-// i18n dictionary and three index.html regions (heading, key, source note).
-// The EN body is the source note, the record series table, and a table of
-// calibration-only models; tools/horizon-fit.mjs reads them, fits the AECI map
-// and both curves, and src/horizon-data.js carries the result.
+// horizons — the time-horizon figure (site/src/horizon.js). The heading, key
+// and source note go into index.html regions; the figure's other copy rides in
+// src/horizon-data.js with the fit. The body is the source note, the record
+// series table, and a table of calibration-only models; tools/horizon-fit.mjs
+// reads them and fits the AECI map and both curves.
 {
   const c = homeCards['horizons'];
-  const rel = c.enRel;
+  const rel = c.rel;
   const LABELS = ['heading', 'alt', 'keyHyperbolic', 'keyDoubleExponential', 'keyReported', 'keyConverted',
     'axisDate', 'axisLeft', 'axisAeci', 'axisHorizon', 'axisToGo', 'today', 'singularity', 'caption', 'captionLeft', 'refitAlt'];
-  for (const k of LABELS) {
-    if (typeof c.meta[k] !== 'string') throw new Error(`${rel}: missing ${k}`);
-    i18nScalar(`c.hz.${k}`, c.meta[k], c.ja?.meta[k]);
-  }
+  requireMeta(c, LABELS);
+  const copy = Object.fromEntries(LABELS.map(k => [k, c.meta[k]]));
 
   const { series, calibration, notes } = readHorizons(c.body, rel);
-  const notesJa = c.ja ? mdBlocksOf(c.ja.body) : [];
-  if (c.ja && notesJa.length !== 1) throw new Error(`${c.jaRel}: expected one source note, got ${notesJa.length}`);
 
   const glyphs = {
     keyHyperbolic: '<svg width="22" height="12" aria-hidden="true"><rect class="hz-band-hyp" x="0" y="2" width="22" height="8"/><line class="hz-hyp" x1="1" y1="6" x2="21" y2="6"/></svg>',
@@ -740,10 +581,10 @@ let homeChips, homeChipsJa;
     keyReported: '<svg width="12" height="12" aria-hidden="true"><circle class="hz-pt-m" cx="6" cy="6" r="3.6"/></svg>',
     keyConverted: '<svg width="14" height="14" aria-hidden="true"><path class="hz-pt-d" d="M7 2L12 7L7 12L2 7Z"/></svg>',
   };
-  regions.horizons = IND + `<h2 class="home-h" id="home-horizon-heading" data-i18n="c.hz.heading">${mdEsc(c.meta.heading)}</h2>`;
+  regions.horizons = IND + `<h2 class="home-h" id="home-horizon-heading">${mdEsc(c.meta.heading)}</h2>`;
   regions['horizons-key'] = Object.entries(glyphs)
-    .map(([k, g]) => IND + `        <li>${g}<span data-i18n="c.hz.${k}">${mdEsc(c.meta[k])}</span></li>`).join('\n');
-  regions['horizons-source'] = IND + i18nBlock('p', 'c.hz.src', notes[0], c.ja ? notesJa[0] : null, rel, ' class="horizon-src"');
+    .map(([k, g]) => IND + `        <li>${g}<span>${mdEsc(c.meta[k])}</span></li>`).join('\n');
+  regions['horizons-source'] = IND + `<p class="horizon-src">${inlineHtml(notes[0], rel)}</p>`;
 
   const started = Date.now();
   const fit = fitHorizons(series, calibration);
@@ -765,8 +606,10 @@ let homeChips, homeChipsJa;
 // Each view's points are [value, low, high, converted] in that view's units;
 // asOf rows are [index of the latest model, fitted singularity, low, high]
 // for the hours-view hyperbola refit as of each release; a null high has no
-// top. See tools/horizon-fit.mjs for the fits and the bands.
+// top. copy is the figure's text, from the card's frontmatter. See
+// tools/horizon-fit.mjs for the fits and the bands.
 export const HORIZON = {
+    copy: ${JSON.stringify(copy, null, 8).replace(/\n}$/, '\n    }')},
     map: ${JSON.stringify(fit.map)},
     points: [
 ${points.map(p => '        ' + JSON.stringify(p) + ',').join('\n')}
@@ -783,17 +626,11 @@ ${views}
 
 // site — <head> metadata + per-route titles/descriptions
 const site = homeCards['site'].meta;
-const siteJa = homeCards['site'].ja.meta;
-for (const req of ['titleShort', 'title', 'description', 'descriptionShort', 'ogImageAlt',
+for (const req of ['titleShort', 'title', 'description', 'ogImageAlt',
   'discoveryDescription', 'aboutIntro', 'updated', 'simsTitle', 'simsDesc',
   'projectsTitle', 'projectsDesc', 'blogTitle', 'blogDesc']) {
-  if (site[req] == null) throw new Error(homeCards['site'].enRel + ': missing ' + req);
+  if (site[req] == null) throw new Error(homeCards['site'].rel + ': missing ' + req);
 }
-i18nScalar('c.site.titleShort', site.titleShort, siteJa.titleShort);
-i18nScalar('c.site.title', site.title, siteJa.title);
-i18nScalar('c.site.description', site.description, siteJa.description);
-i18nScalar('c.site.descriptionShort', site.descriptionShort, siteJa.descriptionShort);
-i18nScalar('c.site.ogImageAlt', site.ogImageAlt, siteJa.ogImageAlt);
 
 const ROUTE_META_GEN = {
   '/sims': { title: site.simsTitle, desc: site.simsDesc, ogTitle: site.simsTitle },
@@ -805,14 +642,9 @@ const HOME_META_GEN = {
   title: site.titleShort,
   desc: site.description,
   ogTitle: site.title,
-  twitterDesc: site.descriptionShort,
-  title_ja: siteJa.titleShort,
-  desc_ja: siteJa.description,
-  ogTitle_ja: siteJa.title,
-  twitterDesc_ja: siteJa.descriptionShort,
 };
 
-// Inject regions + head metadata into index.html (in place, idempotent).
+// Inject regions + head metadata into index.html.
 {
   let html = readText('site/index.html');
   for (const [name, content] of Object.entries(regions)) {
@@ -824,22 +656,18 @@ const HOME_META_GEN = {
     if (!re.test(html)) throw new Error('index.html <head>: could not find ' + what);
     html = html.replace(re, replacement);
   };
-  headTag(/<title[^>]*>[^<]*<\/title>/,
-    `<title data-i18n="c.site.titleShort">${mdEsc(site.titleShort)}</title>`, 'title');
-  headTag(/<meta name="description"[^>]*>/,
-    `<meta name="description" data-i18n-content="c.site.description" content="${mdEsc(site.description)}">`, 'meta description');
-  headTag(/<meta property="og:title"[^>]*>/,
-    `<meta property="og:title" data-i18n-content="c.site.title" content="${mdEsc(site.title)}">`, 'og:title');
-  headTag(/<meta property="og:description"[^>]*>/,
-    `<meta property="og:description" data-i18n-content="c.site.description" content="${mdEsc(site.description)}">`, 'og:description');
-  headTag(/<meta property="og:image:alt"[^>]*>/,
-    `<meta property="og:image:alt" data-i18n-content="c.site.ogImageAlt" content="${mdEsc(site.ogImageAlt)}">`, 'og:image:alt');
-  headTag(/<meta name="twitter:image:alt"[^>]*>/,
-    `<meta name="twitter:image:alt" data-i18n-content="c.site.ogImageAlt" content="${mdEsc(site.ogImageAlt)}">`, 'twitter:image:alt');
-  headTag(/<meta name="twitter:title"[^>]*>/,
-    `<meta name="twitter:title" data-i18n-content="c.site.title" content="${mdEsc(site.title)}">`, 'twitter:title');
-  headTag(/<meta name="twitter:description"[^>]*>/,
-    `<meta name="twitter:description" data-i18n-content="c.site.descriptionShort" content="${mdEsc(site.descriptionShort)}">`, 'twitter:description');
+  headTag(/<title>[^<]*<\/title>/, `<title>${mdEsc(site.titleShort)}</title>`, 'title');
+  for (const [attr, value] of [
+    ['name="description"', site.description],
+    ['property="og:title"', site.title],
+    ['property="og:description"', site.description],
+    ['property="og:image:alt"', site.ogImageAlt],
+    ['name="twitter:image:alt"', site.ogImageAlt],
+    ['name="twitter:title"', site.title],
+    ['name="twitter:description"', site.description],
+  ]) {
+    html = setMetaContent(html, attr, value, 'site/index.html');
+  }
 
   const rootLdRe = /<script type="application\/ld\+json">\s*(\{[\s\S]*?\})\s*<\/script>/;
   const rootLdMatch = html.match(rootLdRe);
@@ -861,34 +689,6 @@ const HOME_META_GEN = {
   html = html.replace(rootLdRe, `<script type="application/ld+json">\n${JSON.stringify(rootLd, null, 2)}\n    </script>`);
   emit('index.html', html);
   console.log(`index.html: ${Object.keys(regions).length} content regions + head metadata injected`);
-}
-
-// Inject generated dictionary sections into i18n.js (in place, idempotent).
-{
-  let js = readText('site/i18n.js');
-  const inject = (lang, entries) => {
-    const start = `// == GENERATED CONTENT (${lang}) — from content/home/, via tools/build.mjs; edit there ==`;
-    const end = `// == END GENERATED CONTENT (${lang}) ==`;
-    const re = new RegExp(`(${start.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})[\\s\\S]*?(${end.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`);
-    if (!re.test(js)) throw new Error(`i18n.js: missing generated-content markers for ${lang}`);
-    const body = Object.entries(entries).map(([k, v]) => `        ${JSON.stringify(k)}: ${JSON.stringify(v)},`).join('\n');
-    js = js.replace(re, (_, open, close) => `${open}\n${body}\n        ${close}`);
-  };
-  inject('en', i18nEn);
-  inject('ja', i18nJa);
-  emit('i18n.js', js);
-  console.log(`i18n.js: ${Object.keys(i18nEn).length} EN + ${Object.keys(i18nJa).length} JA generated entries`);
-}
-
-// Validate: every data-i18n key referenced in index.html must exist in the
-// final dictionary (hand-written sections + generated ones).
-{
-  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-  const js = readFileSync(join(DIST, 'i18n.js'), 'utf8');
-  const dictKeys = new Set([...js.matchAll(/^\s*(?:'([^']+)'|"([^"]+)"):/gm)].map(m => m[1] || m[2]));
-  const used = [...html.matchAll(/data-i18n(?:-title|-aria|-content|-alt|-href)?="([^"]+)"/g)].map(m => m[1]);
-  const missing = used.filter(k => !dictKeys.has(k));
-  if (missing.length) throw new Error('index.html references i18n keys missing from i18n.js: ' + missing.join(', '));
 }
 
 // --- worker content module: SSR mirrors + blog/route metadata ---
@@ -949,11 +749,6 @@ for (const p of posts) {
     title: `${p.title} | a9l.im`,
     desc: p.excerpt,
     ogTitle: `${p.title} | a9l.im`,
-    ...(p.title_ja && {
-      title_ja: `${p.title_ja} | a9l.im`,
-      desc_ja: p.excerpt_ja,
-      ogTitle_ja: `${p.title_ja} | a9l.im`,
-    }),
   };
 }
 
@@ -1278,11 +1073,11 @@ for (const p of posts) {
 emit('llms-full.txt', llmsParts.join('\n'));
 console.log('llms-full.txt: generated');
 
-// --- Shippori Mincho subsets for Japanese text and arrows ---
+// --- fallback-font subsets (the sims' Japanese, Greek, math, arrows) ---
 
 for (const { rel, bytes } of await buildFontSubsets({ root: ROOT, drafts: DRAFTS })) emitBytes(rel, bytes);
 
-// --- generate home-data.json (content fields + last-deploy marker) ---
+// --- generate home-data.json (the deploy marker) ---
 
 function gitLastDeploy() {
   try {
@@ -1298,22 +1093,12 @@ function gitLastDeploy() {
 }
 
 const lastDeploy = gitLastDeploy();
-const homeData = {
-  generatedAt: new Date().toISOString(),
-  lastDeploy,
-  // Content-sourced homepage fields (from content/home/), hydrated by src/home.js.
-  now: homeNow,
-  now_ja: homeNowJa,
-  hyperfixation: homeFix,
-  hyperfixation_ja: homeFixJa,
-  predictions: homePred,
-  predictions_ja: homePredJa,
-  askMeAbout: homeChips,
-  askMeAbout_ja: homeChipsJa,
-};
+// generatedAt is the deploy marker tools/verify-deploy.mjs checks; lastDeploy
+// is the commit the footer names.
+const homeData = { generatedAt: new Date().toISOString(), lastDeploy };
 
 writeFileSync(join(DIST, 'home-data.json'), JSON.stringify(homeData, null, 2) + '\n');
-console.log('home-data.json: homepage content + deploy marker');
+console.log('home-data.json: deploy marker');
 
 // --- build resume.pdf via Tectonic ---
 

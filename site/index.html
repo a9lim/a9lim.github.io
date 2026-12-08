@@ -3,32 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title data-i18n="c.site.titleShort">a9l.im</title>
-    <meta name="description" data-i18n-content="c.site.description" content="a9lim's homepage. Research, sims, tools, and more across various topics. Built with Claude, free and open source.">
+    <!-- Title, descriptions, image alt text and the WebSite JSON-LD below are
+         filled from content/home/site.md by tools/build.mjs. -->
+    <title></title>
+    <meta name="description" content="">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-    <meta property="og:title" data-i18n-content="c.site.title" content="a9l.im">
-    <meta property="og:description" data-i18n-content="c.site.description" content="a9lim's homepage. Research, sims, tools, and more across various topics. Built with Claude, free and open source.">
+    <meta property="og:title" content="">
+    <meta property="og:description" content="">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://a9l.im">
     <meta property="og:site_name" content="a9l.im">
     <meta name="twitter:card" content="summary_large_image">
     <meta property="og:image" content="https://a9l.im/og-image.webp?v=20261111">
     <meta name="twitter:image" content="https://a9l.im/og-image.webp?v=20261111">
-    <meta name="twitter:image:alt" data-i18n-content="c.site.ogImageAlt" content="a9l.im — research, simulations, and open-source software">
+    <meta name="twitter:image:alt" content="">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:type" content="image/webp">
-    <meta property="og:image:alt" data-i18n-content="c.site.ogImageAlt" content="a9l.im — research, simulations, and open-source software">
+    <meta property="og:image:alt" content="">
     <meta name="twitter:site" content="@_a9lim">
     <meta name="twitter:creator" content="@_a9lim">
-    <meta name="twitter:title" data-i18n-content="c.site.title" content="a9l.im">
-    <meta name="twitter:description" data-i18n-content="c.site.descriptionShort" content="Research, sims, tools, and more across various topics. Built with Claude, free and open source.">
+    <meta name="twitter:title" content="">
+    <meta name="twitter:description" content="">
     <meta name="author" content="a9lim">
     <meta name="theme-color" content="#FCFCFB">
     <link rel="canonical" href="https://a9l.im">
-    <link rel="alternate" hreflang="en" href="https://a9l.im">
-    <link rel="alternate" hreflang="ja" href="https://a9l.im/?lang=ja">
-    <link rel="alternate" hreflang="x-default" href="https://a9l.im">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="apple-touch-icon" sizes="192x192" href="/icon-192.png">
@@ -40,8 +39,6 @@
 
     <!-- Shared tokens inject CSS vars and expose _PALETTE/_FONT before CSS loads -->
     <script src="/shared/tokens.js"></script>
-    <!-- i18n must run before paint so EN/JA swap happens without a flash. -->
-    <script src="/i18n.js"></script>
     <script defer src="/shared/utils.js"></script>
     <script defer src="/shared/haptics.js"></script>
     <script defer src="/shared/icons.js"></script>
@@ -68,9 +65,9 @@
       "@type": "WebSite",
       "name": "a9l.im",
       "url": "https://a9l.im",
-      "description": "Homepage of a9lim, an LLM interpretability researcher. Research on emotional and functional states in language models, plus open-source browser simulations and developer tools.",
+      "description": "",
       "datePublished": "2026-02-17",
-      "dateModified": "2026-07-17",
+      "dateModified": "",
       "inLanguage": "en",
       "mainEntityOfPage": {
         "@type": "WebPage",
@@ -121,32 +118,7 @@
     {
       "@type": "ItemList",
       "name": "Simulations",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "url": "https://a9l.im/worldline",
-          "name": "Worldline — Relativistic Particle Physics Simulator"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "url": "https://a9l.im/lumen",
-          "name": "Lumen — Cellular Biochemistry Simulator"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
-          "url": "https://a9l.im/shoals",
-          "name": "Shoals — Options Trading Simulator"
-        },
-        {
-          "@type": "ListItem",
-          "position": 4,
-          "url": "https://a9l.im/miasma",
-          "name": "Miasma — Stochastic Spatial Epidemic Simulator"
-        }
-      ]
+      "itemListElement": []
     },
     {
       "@type": "Organization",
@@ -186,7 +158,7 @@
       "@id": "https://a9l.im/#person",
       "name": "a9lim",
       "url": "https://a9l.im/",
-      "nationality": {"@type": "Country", "name": "Singapore"},
+      "nationality": [{"@type": "Country", "name": "Singapore"}, {"@type": "Country", "name": "United States"}],
       "alumniOf": [
         {"@type": "CollegeOrUniversity", "name": "University of California, San Diego", "@id": "https://www.wikidata.org/wiki/Q622664"},
         {"@type": "EducationalOrganization", "name": "Singapore American School", "@id": "https://www.wikidata.org/wiki/Q7522875"}
@@ -195,8 +167,8 @@
         "https://github.com/a9lim",
         "https://twitter.com/_a9lim"
       ],
-      "description": "Singaporean developer and LLM interpretability researcher working on emotional and functional states in language models, alongside simulations, AI agents, and browser tools across physics, biology, finance, religion, and more.",
-      "jobTitle": "Software Engineer",
+      "description": "Singaporean-American mechanistic interpretability researcher based in San Francisco, who also builds open-source browser simulations across physics, biology, geology, epidemiology, and finance.",
+      "jobTitle": "Mechanistic interpretability researcher",
       "knowsAbout": [
         "Particle physics simulation",
         "Cellular metabolism",
@@ -229,7 +201,7 @@
     </script>
 </head>
 <body class="app-ready">
-    <a href="#main-content" class="skip-link" data-i18n="nav.skip">Skip to content</a>
+    <a href="#main-content" class="skip-link">Skip to content</a>
 
     <!-- ═══ Navigation ═══ -->
     <nav id="navbar" class="sim-toolbar glass" role="navigation" aria-label="Main navigation">
@@ -238,20 +210,14 @@
         </div>
 
         <div class="nav-center">
-            <a href="/" class="nav-link active" data-page="home" data-i18n="nav.home">home</a>
-            <a href="/sims" class="nav-link" data-page="sims" data-i18n="nav.sims">sims</a>
-            <a href="/projects" class="nav-link" data-page="projects" data-i18n="nav.projects">projects</a>
-            <a href="/blog" class="nav-link" data-page="blog" data-i18n="nav.blog">blog</a>
+            <a href="/" class="nav-link active" data-page="home">home</a>
+            <a href="/sims" class="nav-link" data-page="sims">sims</a>
+            <a href="/projects" class="nav-link" data-page="projects">projects</a>
+            <a href="/blog" class="nav-link" data-page="blog">blog</a>
         </div>
 
         <div class="nav-right">
-            <button class="tool-btn lang-toggle" id="lang-toggle" type="button" data-i18n-title="nav.langToggle" data-i18n-aria="nav.langToggle" title="Switch to Japanese (日本語)" aria-label="Switch to Japanese (日本語)">
-                <span class="lang-toggle-label" id="lang-toggle-label" data-i18n="nav.langLabel">日本語</span>
-            </button>
-
-            <div class="tool-sep" aria-hidden="true"></div>
-
-            <button class="tool-btn" id="theme-toggle" data-i18n-aria="nav.themeAria" aria-label="Toggle theme" data-icon="theme"></button>
+            <button class="tool-btn" id="theme-toggle" aria-label="Toggle theme" data-icon="theme"></button>
 
             <div class="tool-sep" aria-hidden="true"></div>
 
@@ -261,16 +227,16 @@
 
             <a class="tool-btn" aria-label="LinkedIn" style="display:none" data-icon="linkedin"></a>
 
-            <button class="tool-btn menu-toggle" id="menu-toggle" data-i18n-aria="nav.menuAria" aria-label="Open menu" aria-expanded="false" data-icon="menu"></button>
+            <button class="tool-btn menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" data-icon="menu"></button>
         </div>
     </nav>
 
     <!-- ═══ Mobile Nav Overlay ═══ -->
     <div class="mobile-nav" id="mobile-nav" role="dialog" aria-modal="true" aria-label="Mobile navigation">
-        <a href="/" class="nav-link" data-page="home" data-i18n="nav.home">home</a>
-        <a href="/sims" class="nav-link" data-page="sims" data-i18n="nav.sims">sims</a>
-        <a href="/projects" class="nav-link" data-page="projects" data-i18n="nav.projects">projects</a>
-        <a href="/blog" class="nav-link" data-page="blog" data-i18n="nav.blog">blog</a>
+        <a href="/" class="nav-link" data-page="home">home</a>
+        <a href="/sims" class="nav-link" data-page="sims">sims</a>
+        <a href="/projects" class="nav-link" data-page="projects">projects</a>
+        <a href="/blog" class="nav-link" data-page="blog">blog</a>
     </div>
 
     <main id="main-content">
@@ -283,117 +249,54 @@
         <h1 class="sr-only">a9lim</h1>
         <div class="home-wrap">
 
-            <!-- 1. Top zone — bio (left) + contact panel (right) -->
+            <!-- Top zone — bio (left) + contact panel (right) -->
             <div class="home-top">
                 <div class="home-intro">
                     <div class="home-bio-prose">
                         <!-- content:bio (generated from content/home/bio.md — edit there, then `npm run build`) -->
-                    <p data-i18n="c.bio.p1">Hi! I'm a9lim. I like studying LLMs and how they work, along with a smattering of other things.</p>
-                    <p data-i18n="c.bio.p2">I find a lot of niche topics very personally satisfying to explore, across physics, biology, mathematics, geopolitics, religion, and interpretability. My understanding is pretty spiky within each subject, as I like to focus in on certain specific areas, but I try my best to really grasp the things that catch my attention.</p>
-                    <p><span data-i18n="c.bio.p3.s0">My first real forays into recreationally learning things came in the form of playing with Colorado Boulder's </span><a href="https://phet.colorado.edu" target="_blank" rel="noopener noreferrer" data-i18n="c.bio.p3.s1">PhET</a><span data-i18n="c.bio.p3.s2"> simulations as a kid. They're still a huge inspiration of mine, and most of the projects on this site are sims I wish I could have poked at growing up.</span></p>
-                    <p data-i18n="c.bio.p4">I want to dedicate my time to working on things that matter. I think that ASI is probably going to be achieved within the next decade, and there are a lot of ways it could turn out badly for all of us. I want to contribute to preventing bad outcomes and promoting human flourishing however I can.</p>
                 <!-- /content:bio -->
                     </div>
                 </div>
 
                 <aside class="home-contact glass fade-in" aria-labelledby="home-contact-h">
                     <!-- content:contact (generated from content/home/contact.md — edit there, then `npm run build`) -->
-                <h3 id="home-contact-h" data-i18n="c.contact.h">Contact</h3>
-                <p data-i18n="c.contact.p1">If you'd like to discuss some of my work, collaborate on anything, or just chat, please reach out to me on Discord, or shoot me an email!</p>
                 <!-- /content:contact -->
                     <ul class="contact-socials">
                         <li><a href="mailto:mx@a9l.im" class="contact-social"><span data-icon="mail" data-icon-size="16" aria-hidden="true"></span><span>mx@a9l.im</span></a></li>
                         <li><a href="https://github.com/a9lim" target="_blank" rel="noopener noreferrer" class="contact-social"><span data-icon="github" data-icon-size="16" aria-hidden="true"></span><span>github.com/a9lim</span></a></li>
                         <li><a href="https://twitter.com/_a9lim" target="_blank" rel="noopener noreferrer" class="contact-social"><span data-icon="twitter" data-icon-size="16" aria-hidden="true"></span><span>@_a9lim</span></a></li>
                         <li><span class="contact-social contact-social-static"><span data-icon="discord" data-icon-size="16" aria-hidden="true"></span><span>@a9lim</span></span></li>
-                        <li><a href="/resume.pdf" download class="contact-social"><span data-icon="download" data-icon-size="16" aria-hidden="true"></span><span data-i18n="about.contact.resume">Resume (PDF)</span></a></li>
+                        <li><a href="/resume.pdf" download class="contact-social"><span data-icon="download" data-icon-size="16" aria-hidden="true"></span><span>Resume (PDF)</span></a></li>
                     </ul>
                 </aside>
             </div>
 
-            <!-- Marginalia: charming margin notes in a two-column zone -->
-            <div class="home-margin">
-
-                <section class="home-margin-card" aria-labelledby="home-now-heading">
-                    <!-- content:now (generated from content/home/now.md — edit there, then `npm run build`) -->
-                    <h2 class="home-h" id="home-now-heading" data-i18n="c.now.h">Now</h2>
-                    <!-- home.js re-renders this dl from home-data.json on hydration; these rows are the SSR fallback. -->
-                    <dl class="home-now" id="home-now">
-                        <dt class="home-now-k" data-i18n="c.now.r0.k">Location</dt><dd class="home-now-v" data-i18n="c.now.r0.v">Ann Arbor</dd>
-                        <dt class="home-now-k" data-i18n="c.now.r1.k">Workflow</dt><dd class="home-now-v" data-i18n="c.now.r1.v">Claude Code and Codex</dd>
-                        <dt class="home-now-k" data-i18n="c.now.r2.k">Languages</dt><dd class="home-now-v" data-i18n="c.now.r2.v">English (native), Spanish (novice), Mandarin (heritage)</dd>
-                        <dt class="home-now-k" data-i18n="c.now.r3.k">Reading</dt><dd class="home-now-v" data-i18n="c.now.r3.v">The Inside Story Of Leverage Research 1.0</dd>
-                        <dt class="home-now-k" data-i18n="c.now.r4.k">Listening</dt><dd class="home-now-v" data-i18n="c.now.r4.v">Lightning Seeds - Three Lions</dd>
-                    </dl>
-                <!-- /content:now -->
-                </section>
-
-                <section class="home-margin-card" aria-labelledby="home-pred-heading">
-                    <!-- content:predictions (generated from content/home/predictions.md — edit there, then `npm run build`) -->
-                    <h2 class="home-h" id="home-pred-heading" data-i18n="c.pred.h">Predictions</h2>
-                    <table class="home-pred" id="home-pred">
-                        <thead>
-                            <tr><th scope="col" data-i18n="c.pred.th0">Prediction</th><th scope="col" data-i18n="c.pred.th1">p</th><th scope="col" data-i18n="c.pred.th2">by</th></tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                    <p class="home-pred-note" data-i18n="c.pred.note">Trust at your own risk.</p>
-                <!-- /content:predictions -->
-                </section>
-
-                <section class="home-margin-card" aria-labelledby="home-other-heading">
-                    <!-- content:other-things (generated from content/home/other-things.md — edit there, then `npm run build`) -->
-                    <h2 class="home-h" id="home-other-heading" data-i18n="c.other.h">Facts about me</h2>
-                    <ul class="home-other">
-                        <li data-i18n="c.other.li1">I'm obsessed with the Church of Jesus Christ of Latter-day Saints and their history. While I'm an atheist, I enjoy comparative religion, and I believe that all holy works should be openly accessible.</li>
-                        <li data-i18n="c.other.li2">I used to be big into Linux. Back in middle school, I installed Arch on my school laptop and tried to use I3 for the longest time. I eventually gave up on daily driving it and now I use a Macbook.</li>
-                        <li data-i18n="c.other.li3">I like Touhou. I once wrote a crappy bullet hell game in Java all by myself in high school, including all the art and the music. I'm pretty embarrassed by it, but it gave me my first taste of working on reasonably responsive software.</li>
-                    </ul>
-                <!-- /content:other-things -->
-                </section>
-
-                <section class="home-margin-card" aria-labelledby="home-fix-heading">
-                    <!-- content:hyperfixation (generated from content/home/hyperfixation.md — edit there, then `npm run build`) -->
-                    <h2 class="home-h" id="home-fix-heading"><span id="home-fix-label" data-i18n="c.fix.label">Topic of the month</span></h2>
-                <!-- /content:hyperfixation -->
-                    <div class="home-fix">
-                        <h3 class="home-fix-title" id="home-fix-title"></h3>
-                        <p class="home-fix-body" id="home-fix-body"></p>
-                        <a class="home-fix-link" id="home-fix-link" target="_blank" rel="noopener noreferrer"></a>
-                    </div>
-                </section>
-
-                <section class="home-margin-card home-margin-wide" aria-labelledby="home-ama-heading">
-                    <!-- content:ask-me-about (generated from content/home/ask-me-about.md — edit there, then `npm run build`) -->
-                    <h2 class="home-h" id="home-ama-heading" data-i18n="c.ama.h">Topics I like</h2>
-                    <div class="home-chips" id="home-chips"></div>
-                <!-- /content:ask-me-about -->
-                </section>
-
-            </div>
-
-            <!-- 7. Posts -->
-            <section class="home-section" aria-labelledby="home-posts-heading">
-                <h2 class="home-h" id="home-posts-heading" data-i18n="home.h.blog">Blog</h2>
-                <ul class="home-posts" id="home-posts"></ul>
-                <a class="home-more" href="/blog" data-page="blog" data-i18n="home.blog.all">All posts →</a>
+            <section class="home-section home-reading" aria-labelledby="home-reading-heading">
+                <!-- content:reading (generated from content/home/reading.md — edit there, then `npm run build`) -->
+                <!-- /content:reading -->
             </section>
 
-            <!-- 8. Time horizons: site/src/horizon.js draws the figure -->
+            <!-- Posts -->
+            <section class="home-section" aria-labelledby="home-posts-heading">
+                <h2 class="home-h" id="home-posts-heading">Blog</h2>
+                <ul class="home-posts" id="home-posts"></ul>
+                <a class="home-more" href="/blog" data-page="blog">All posts →</a>
+            </section>
+
+            <!-- Time horizons: site/src/horizon.js draws the figure -->
             <section class="home-section horizon" id="fits" aria-labelledby="home-horizon-heading">
                 <!-- content:horizons (generated from content/home/horizons.md — edit there, then `npm run build`) -->
-                <h2 class="home-h" id="home-horizon-heading" data-i18n="c.hz.heading">Time horizons</h2>
                 <!-- /content:horizons -->
                 <div class="horizon-bar" data-for="horizon-fig">
                     <div class="horizon-group" role="group" aria-labelledby="horizon-x-k">
                         <span class="horizon-k" id="horizon-x-k">x</span>
-                        <button class="horizon-opt" type="button" data-axis="x" data-view="lin" aria-pressed="false" data-i18n="horizon.lin">linear</button>
-                        <button class="horizon-opt" type="button" data-axis="x" data-view="log" aria-pressed="true" data-i18n="horizon.log">log</button>
+                        <button class="horizon-opt" type="button" data-axis="x" data-view="lin" aria-pressed="false">linear</button>
+                        <button class="horizon-opt" type="button" data-axis="x" data-view="log" aria-pressed="true">log</button>
                     </div>
                     <div class="horizon-group" role="group" aria-labelledby="horizon-y-k">
                         <span class="horizon-k" id="horizon-y-k">y</span>
                         <button class="horizon-opt" type="button" data-axis="y" data-view="aeci" aria-pressed="true">AECI</button>
-                        <button class="horizon-opt" type="button" data-axis="y" data-view="hours" aria-pressed="false" data-i18n="horizon.hours">horizon</button>
+                        <button class="horizon-opt" type="button" data-axis="y" data-view="hours" aria-pressed="false">horizon</button>
                     </div>
                     <ul class="horizon-key">
                 <!-- content:horizons-key (generated from content/home/horizons.md — edit there, then `npm run build`) -->
@@ -403,14 +306,14 @@
                 <div class="horizon-fig" id="horizon-fig"></div>
                 <p class="horizon-cap" id="horizon-cap" aria-live="polite"></p>
                 <div class="horizon-bar refit-bar" data-for="refit-fig">
-                    <div class="horizon-group" role="group" aria-label="range" data-i18n-aria="refit.range">
-                        <button class="horizon-opt" type="button" data-axis="zoom" data-view="far" aria-pressed="true" data-i18n="refit.far">far</button>
-                        <button class="horizon-opt" type="button" data-axis="zoom" data-view="near" aria-pressed="false" data-i18n="refit.near">near</button>
+                    <div class="horizon-group" role="group" aria-label="range">
+                        <button class="horizon-opt" type="button" data-axis="zoom" data-view="far" aria-pressed="true">far</button>
+                        <button class="horizon-opt" type="button" data-axis="zoom" data-view="near" aria-pressed="false">near</button>
                     </div>
                     <div class="horizon-group" role="group" aria-labelledby="refit-y-k">
                         <span class="horizon-k" id="refit-y-k">y</span>
-                        <button class="horizon-opt" type="button" data-axis="y" data-view="date" aria-pressed="false" data-i18n="refit.date">date</button>
-                        <button class="horizon-opt" type="button" data-axis="y" data-view="left" aria-pressed="true" data-i18n="refit.left">time left</button>
+                        <button class="horizon-opt" type="button" data-axis="y" data-view="date" aria-pressed="false">date</button>
+                        <button class="horizon-opt" type="button" data-axis="y" data-view="left" aria-pressed="true">time left</button>
                     </div>
                 </div>
                 <div class="horizon-fig" id="refit-fig"></div>
@@ -427,7 +330,7 @@
          ═══════════════════════════════════ -->
     <section id="page-sims" class="page-section" aria-label="Simulations">
         <div class="page-container">
-            <nav id="sims-tag-filter" class="tag-filter" data-i18n-aria="projects.filterAria" aria-label="Filter simulations by tag"></nav>
+            <nav id="sims-tag-filter" class="tag-filter" aria-label="Filter simulations by tag"></nav>
             <div class="sims-grid"></div>
         </div>
     </section>
@@ -437,7 +340,7 @@
          ═══════════════════════════════════ -->
     <section id="page-projects" class="page-section" aria-label="Projects">
         <div class="page-container">
-            <nav id="projects-tag-filter" class="tag-filter" data-i18n-aria="projects.filterAria" aria-label="Filter projects by tag"></nav>
+            <nav id="projects-tag-filter" class="tag-filter" aria-label="Filter projects by tag"></nav>
             <div class="projects-grid"></div>
         </div>
     </section>
@@ -449,14 +352,14 @@
         <div class="page-container">
             <!-- Listing / post views toggled by blog.js -->
             <div id="blog-listing">
-                <nav id="blog-tag-filter" class="tag-filter" data-i18n-aria="projects.filterAria" aria-label="Filter posts by tag"></nav>
+                <nav id="blog-tag-filter" class="tag-filter" aria-label="Filter posts by tag"></nav>
                 <div id="blog-list-container" class="blog-list fade-in"></div>
             </div>
 
             <div id="blog-post" style="display:none;">
                 <a href="/blog" class="blog-back fade-in" data-page="blog">
                     <span data-icon="backArrow" data-icon-size="16"></span>
-                    <span data-i18n="blog.back">Back to posts</span>
+                    <span>Back to posts</span>
                 </a>
                 <article id="blog-post-content" class="fade-in"></article>
             </div>
@@ -469,11 +372,11 @@
     <footer class="site-footer">
         <p class="footer-copy">
             AGPL-3.0
-            · <a href="https://github.com/a9lim/a9lim.github.io" target="_blank" rel="noopener" data-i18n="footer.source">source</a>
-            · <a href="/feed.xml" data-i18n="footer.rss">rss</a>
+            · <a href="https://github.com/a9lim/a9lim.github.io" target="_blank" rel="noopener">source</a>
+            · <a href="/feed.xml">rss</a>
             <span id="footer-deploy" class="footer-deploy"></span>
         </p>
-        <p class="footer-hint"><span data-i18n="footer.hint.pre">Press </span><kbd>?</kbd><span data-i18n="footer.hint.post"> for keyboard shortcuts.</span></p>
+        <p class="footer-hint">Press <kbd>?</kbd> for keyboard shortcuts.</p>
     </footer>
 
     <!-- ═══ Main Script ═══ -->

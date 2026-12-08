@@ -2,10 +2,9 @@
 // Todd's log-log chart of 9 November 2026, and below them the hyperbola refit
 // as of each release. The points live in content/home/horizons.md;
 // tools/horizon-fit.mjs fits the AECI map, both curves, their bands, and the
-// refits at build time, and horizon-data.js carries the result. Copy comes
-// from the i18n dictionary (c.hz.*). Drawn as SVG and styled through the
-// palette's CSS variables, so a theme change needs no redraw; a resize, a
-// language change, or a toggle does.
+// refits at build time, and horizon-data.js carries the result and the
+// figure's copy. Drawn as SVG and styled through the palette's CSS variables,
+// so a theme change needs no redraw; a resize or a toggle does.
 //
 // A toggle tweens. Each figure draws a view (a leaf of toggle settings with a
 // key), or mid-way a blend of two, {a, b, e}, which is itself a view: every mark sits at the eased mix of
@@ -36,7 +35,7 @@ const AECI_TICKS = Array.from({ length: (240 - AECI_LOW) / 20 + 1 }, (_, i) => A
 const HOUR_TICKS = [1 / 3600, 1 / 60, 1, 40, 2000, 200000];
 const Y = {
     aeci: { dom: [AECI_LOW, 240], title: 'axisAeci', ticks: () => AECI_TICKS.map((a) => [a, String(a)]) },
-    hours: { dom: [toHours(AECI_LOW), toHours(240)], title: 'axisHorizon', ticks: () => HOUR_TICKS.map((h, i) => [Math.log2(h), u().ticks[i]]) },
+    hours: { dom: [toHours(AECI_LOW), toHours(240)], title: 'axisHorizon', ticks: () => HOUR_TICKS.map((h, i) => [Math.log2(h), U.ticks[i]]) },
 };
 
 function curves(view) {
@@ -56,42 +55,30 @@ function xAxis(mode, ts) {
 
 // Units and dates: formatting, not copy, so they stay here.
 const U = {
-    en: {
-        months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-        month: (y, m) => `${U.en.months[m]} ${y}`,
-        yr: (v) => v >= 1 ? `${v} yr` : `${Math.round(v * 12)} mo`,
-        // a span of time, as in time left: "1.9 yr", "9 mo", "3 wk"
-        span: (v) => v >= 1 ? `${v < 10 ? v.toFixed(1) : Math.round(v)} yr` : v * 12 >= 1 ? `${Math.round(v * 12)} mo` : `${Math.round(v * 52)} wk`,
-        units: ['sec', 'min', 'hr', 'day', 'wk', 'yr'],
-        amount: (n, unit) => `${n} ${unit}`,
-        ticks: ['1 sec', '1 min', '1 hr', '1 wk', '1 yr', '100 yr'],
-        sep: ' · ',
-    },
-    ja: {
-        month: (y, m) => `${y}年${m + 1}月`,
-        yr: (v) => v >= 1 ? `${v}年` : `${Math.round(v * 12)}か月`,
-        span: (v) => v >= 1 ? `${v < 10 ? v.toFixed(1) : Math.round(v)}年` : v * 12 >= 1 ? `${Math.round(v * 12)}か月` : `${Math.round(v * 52)}週`,
-        units: ['秒', '分', '時間', '日', '週', '年'],
-        amount: (n, unit) => `${n}${unit}`,
-        ticks: ['1秒', '1分', '1時間', '1週', '1年', '100年'],
-        sep: '・',
-    },
+    months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    month: (y, m) => `${U.months[m]} ${y}`,
+    yr: (v) => v >= 1 ? `${v} yr` : `${Math.round(v * 12)} mo`,
+    // a span of time, as in time left: "1.9 yr", "9 mo", "3 wk"
+    span: (v) => v >= 1 ? `${v < 10 ? v.toFixed(1) : Math.round(v)} yr` : v * 12 >= 1 ? `${Math.round(v * 12)} mo` : `${Math.round(v * 52)} wk`,
+    units: ['sec', 'min', 'hr', 'day', 'wk', 'yr'],
+    amount: (n, unit) => `${n} ${unit}`,
+    ticks: ['1 sec', '1 min', '1 hr', '1 wk', '1 yr', '100 yr'],
+    sep: ' · ',
 };
 
-const lang = () => (window._i18n && window._i18n.getLang && window._i18n.getLang() === 'ja') ? 'ja' : 'en';
-const u = () => U[lang()];
-const copy = (k) => (window._i18n && window._i18n.t) ? window._i18n.t('c.hz.' + k) : k;
+// The figure's copy, from content/home/horizons.md's frontmatter.
+const copy = (k) => HORIZON.copy[k];
 
 function month(t) {
     const y = Math.floor(t);
-    return u().month(y, Math.min(11, Math.floor((t - y) * 12)));
+    return U.month(y, Math.min(11, Math.floor((t - y) * 12)));
 }
 
 // Work time, as on the axis: a day is 8 hours, a week 40, a year 2,000.
 const UNIT_HOURS = [1 / 3600, 1 / 60, 1, 8, 40, 2000];
 
 function hours(h) {
-    const f = u();
+    const f = U;
     if (!Number.isFinite(h)) return '∞';
     let i = UNIT_HOURS.length - 1;
     while (i > 0 && h < UNIT_HOURS[i]) i--;
@@ -193,7 +180,7 @@ function singText(h) {
 
 // A span of time left; none once it has passed, ∞ with no top.
 function span(v) {
-    return !Number.isFinite(v) ? '∞' : v <= 0 ? '0' : u().span(v);
+    return !Number.isFinite(v) ? '∞' : v <= 0 ? '0' : U.span(v);
 }
 
 // ── Tweening ──
@@ -373,7 +360,7 @@ export function initHorizon() {
     bindToggles('horizon-fig', state, () => tw.go(leaf()));
 
     function draw(view, settled) {
-        const f = u();
+        const f = U;
         const W = Math.max(280, fig.clientWidth), H = figHeight(W), narrow = W < 560;
         while (fig.firstChild) fig.removeChild(fig.firstChild);
         const svg = node('svg', { class: 'horizon-svg', width: W, height: H, role: 'img', 'aria-label': copy('alt'), tabindex: '0' }, fig);
@@ -471,7 +458,7 @@ export function initHorizon() {
 
     function hover(h) {
         if (!geo) return;
-        const f = u();
+        const f = U;
         while (layer.firstChild) layer.removeChild(layer.firstChild);
         if (!h) { idle(); return; }
         if (h.point != null) {
@@ -555,8 +542,8 @@ function wirePointer(svg, geo, count, state, hover, mark) {
     svg.addEventListener('blur', () => { state.focus = -1; hover(null); });
 }
 
-// Redraw on a resize (width from the figure, height from the window too), on
-// a language change and once the webfont lands, which both move labels.
+// Redraw on a resize (width from the figure, height from the window too), and
+// relabel once the webfont lands, which moves labels.
 function watch(fig, relabel, resize) {
     let size = '';
     const resized = () => {
@@ -565,7 +552,6 @@ function watch(fig, relabel, resize) {
     };
     new ResizeObserver(resized).observe(fig);
     window.addEventListener('resize', resized);
-    if (window._i18n && window._i18n.onChange) window._i18n.onChange(relabel);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relabel);
 }
 
@@ -635,7 +621,7 @@ function initRefits(now) {
     bindToggles('refit-fig', state, () => tw.go(leaf()));
 
     function draw(view, settled) {
-        const f = u();
+        const f = U;
         const W = Math.max(280, fig.clientWidth), H = figHeight(W), narrow = W < 560;
         while (fig.firstChild) fig.removeChild(fig.firstChild);
         const svg = node('svg', { class: 'horizon-svg', width: W, height: H, role: 'img', 'aria-label': copy('refitAlt'), tabindex: '0' }, fig);
@@ -731,7 +717,7 @@ function initRefits(now) {
 
     function hover(h) {
         if (!geo) return;
-        const f = u();
+        const f = U;
         while (layer.firstChild) layer.removeChild(layer.firstChild);
         if (!h || h.refit != null) {
             const j = h ? h.refit : AS_OF.length - 1, r = AS_OF[j];

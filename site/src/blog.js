@@ -1,19 +1,13 @@
 // ─── Blog Listing & Post Rendering ───
 // Fetches posts.json for the listing and canonical .md files from content/posts/.
 // Caches both in memory. Shows shimmer skeletons during loads.
-//
-// i18n: posts whose entry in posts.json has `translations: ["ja"]` get a
-// sibling JA markdown file at /content/posts/{slug}.ja.md. When window._i18n.getLang()
-// returns 'ja' we fetch the JA file (and fall back to EN if it 404s). Listing
-// titles/excerpts/tags also pick up `_ja` variants when present.
 
 import { parseMarkdown, stripFrontmatter } from './markdown.js';
 import { triggerFadeIns } from './animations.js';
 
 let postsCache = null;   // posts.json result (fetched once)
-const mdCache = {};      // `${slug}:${lang}` -> raw markdown text
+const mdCache = {};      // slug -> raw markdown text
 let katexLoaded = false;
-let _currentPostSlug = null;  // tracks rendered post so onChange can rerender
 let _activeTag = null;        // ?tag= slug narrowing the listing, or null
 
 const FETCH_TIMEOUT = 10000;
@@ -117,31 +111,6 @@ function fetchWithTimeout(url, ms) {
         .finally(() => clearTimeout(timer));
 }
 
-function currentLang() {
-    return (window._i18n && window._i18n.getLang) ? window._i18n.getLang() : 'en';
-}
-
-function pickPostField(post, base) {
-    if (!post) return undefined;
-    const lang = currentLang();
-    if (lang !== 'en') {
-        const k = base + '_' + lang;
-        if (Object.prototype.hasOwnProperty.call(post, k) && post[k] != null) return post[k];
-    }
-    return post[base];
-}
-
-function postHasTranslation(post, lang) {
-    if (!post) return false;
-    if (lang === 'en') return true;
-    return Array.isArray(post.translations) && post.translations.indexOf(lang) >= 0;
-}
-
-function localizedI18n(key, fallback) {
-    if (window._i18n && window._i18n.t) return window._i18n.t(key, fallback);
-    return fallback;
-}
-
 function clearNode(node) {
     while (node && node.firstChild) node.removeChild(node.firstChild);
 }
@@ -168,42 +137,7 @@ function renderListingEmpty($, msg) {
     triggerFadeIns(document.getElementById('page-blog'));
 }
 
-function injectPostLangSwitch(contentRoot, meta) {
-    const header = contentRoot.querySelector('.blog-post-header');
-    if (!header) return;
-    // Avoid duplicates if re-rendered.
-    const existing = header.querySelector('.blog-lang-switch');
-    if (existing) existing.remove();
-    const wrap = document.createElement('div');
-    wrap.className = 'blog-lang-switch';
-    const label = document.createElement('span');
-    label.className = 'blog-lang-switch-label';
-    label.textContent = localizedI18n('blog.langLabel', 'Read in:');
-    wrap.appendChild(label);
-    // Two buttons: en (always) + each declared translation.
-    const langs = ['en'].concat(Array.isArray(meta.translations) ? meta.translations : []);
-    const current = currentLang();
-    for (const code of langs) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'blog-lang-btn';
-        if (code === current) btn.classList.add('active');
-        btn.dataset.lang = code;
-        btn.textContent = code === 'ja'
-            ? localizedI18n('blog.toJA', '日本語')
-            : localizedI18n('blog.toEN', 'EN');
-        btn.addEventListener('click', function () {
-            if (window._i18n && window._i18n.setLang) window._i18n.setLang(code);
-        });
-        wrap.appendChild(btn);
-    }
-    header.appendChild(wrap);
-}
-
-/**
- * Listing URL for a filter chip. Built from the live URL so an active
- * `?lang=ja` survives the click — mirrors filterHref in projects-page.js.
- */
+/** Listing URL for a filter chip, built from the live URL — as in projects-page.js. */
 function filterHref(slug) {
     const url = new URL(window.location.href);
     url.pathname = '/blog';
@@ -213,9 +147,8 @@ function filterHref(slug) {
 }
 
 /**
- * Chip row above the listing. Slugs come from posts.json (generated from the
- * English label at build time), labels from the localized `tag` array at the
- * same index, so a filtered link means the same thing in either language.
+ * Chip row above the listing. Slugs come from posts.json (generated from each
+ * label at build time); the chip text is the `tag` label at the same index.
  */
 function renderTagFilter($, posts, active) {
     if (!$.blogTagFilter) return;
@@ -223,7 +156,7 @@ function renderTagFilter($, posts, active) {
     const index = new Map();
     for (const p of posts) {
         const slugs = p.tagSlugs || [];
-        const labels = pickPostField(p, 'tag') || [];
+        const labels = p.tag || [];
         slugs.forEach((slug, i) => {
             const seen = index.get(slug);
             if (seen) { seen.count++; return; }
@@ -253,15 +186,14 @@ function renderTagFilter($, posts, active) {
         $.blogTagFilter.appendChild(a);
     };
 
-    chip(null, localizedI18n('projects.allTags', 'all'), null);
+    chip(null, 'all', null);
     for (const [slug, e] of sorted) chip(slug, e.label, e.count);
 }
 
 function renderListingPosts($, posts) {
     clearNode($.blogListCt);
     for (const p of posts) {
-        const title = pickPostField(p, 'title');
-        const tags = pickPostField(p, 'tag');
+        const { title, tag: tags } = p;
         const a = document.createElement('a');
         a.href = '/blog/' + p.slug;
         a.className = 'blog-entry';
@@ -298,7 +230,6 @@ function renderListingPosts($, posts) {
 export async function showBlogListing($, tag) {
     $.blogListing.style.display = '';
     $.blogPost.style.display = 'none';
-    _currentPostSlug = null;
     _activeTag = tag || null;
 
     if (!postsCache) {
@@ -307,16 +238,15 @@ export async function showBlogListing($, tag) {
             const res = await fetchWithTimeout('/posts.json', FETCH_TIMEOUT);
             postsCache = await res.json();
         } catch (e) {
-            const msg = e.name === 'AbortError'
-                ? localizedI18n('blog.timeout', 'Request timed out. Please try again.')
-                : localizedI18n('blog.loadErr', 'Could not load posts.');
-            renderListingError($, msg);
+            renderListingError($, e.name === 'AbortError'
+                ? 'Request timed out. Please try again.'
+                : 'Could not load posts.');
             return;
         }
     }
 
     if (!postsCache.length) {
-        renderListingEmpty($, localizedI18n('blog.empty', 'No posts yet.'));
+        renderListingEmpty($, 'No posts yet.');
         return;
     }
 
@@ -325,11 +255,7 @@ export async function showBlogListing($, tag) {
     triggerFadeIns(document.getElementById('page-blog'));
 }
 
-/**
- * Chip row + the posts surviving the active filter. Both the initial listing
- * render and the i18n re-render go through here, so a language switch cannot
- * quietly widen an active filter back to every post.
- */
+/** Chip row + the posts surviving the active filter. */
 function renderListingView($) {
     renderTagFilter($, postsCache, _activeTag);
     // An unknown slug (stale link, hand-typed) filters to nothing rather than
@@ -338,7 +264,7 @@ function renderListingView($) {
         ? postsCache.filter(p => (p.tagSlugs || []).includes(_activeTag))
         : postsCache;
     if (!shown.length) {
-        renderListingEmpty($, localizedI18n('projects.tagEmpty', 'Nothing here with that tag.'));
+        renderListingEmpty($, 'Nothing here with that tag.');
         return;
     }
     renderListingPosts($, shown);
@@ -347,7 +273,6 @@ function renderListingView($) {
 export async function showBlogPost(slug, $) {
     $.blogListing.style.display = 'none';
     $.blogPost.style.display = '';
-    _currentPostSlug = slug;
     $.blogContent.innerHTML = '<div class="skeleton" style="height:24px;width:120px;margin-bottom:12px"></div>'
         + '<div class="skeleton" style="height:36px;width:80%;margin-bottom:40px"></div>'
         + '<div class="skeleton" style="height:14px;width:100%;margin-bottom:10px"></div>'
@@ -357,8 +282,6 @@ export async function showBlogPost(slug, $) {
     triggerFadeIns(document.getElementById('page-blog'));
 
     // Metadata is optional for rendering — post body works without it.
-    // We fetch it first so the lang-aware fetch below knows whether a JA
-    // sibling exists.
     if (!postsCache) {
         try {
             const res = await fetchWithTimeout('/posts.json', FETCH_TIMEOUT);
@@ -367,75 +290,37 @@ export async function showBlogPost(slug, $) {
     }
 
     const meta = postsCache ? postsCache.find(p => p.slug === slug) : null;
-    const lang = currentLang();
-    // Use the JA sibling only when both the user has chosen JA AND the post
-    // declares a JA translation. Otherwise fall through to the EN .md.
-    const useJa = lang === 'ja' && postHasTranslation(meta, 'ja');
-    const fetchLang = useJa ? 'ja' : 'en';
-    const cacheKey = slug + ':' + fetchLang;
-    const fetchUrl = useJa
-        ? '/content/posts/' + encodeURIComponent(slug) + '.ja.md'
-        : '/content/posts/' + encodeURIComponent(slug) + '.md';
 
-    if (!mdCache[cacheKey]) {
+    if (!mdCache[slug]) {
         try {
-            const res = await fetchWithTimeout(fetchUrl, FETCH_TIMEOUT);
+            const res = await fetchWithTimeout('/content/posts/' + encodeURIComponent(slug) + '.md', FETCH_TIMEOUT);
             if (!res.ok) throw new Error(res.status);
-            mdCache[cacheKey] = await res.text();
+            mdCache[slug] = await res.text();
         } catch (e) {
-            // Fall back to EN if the JA sibling is missing.
-            if (useJa) {
-                try {
-                    const res2 = await fetchWithTimeout('/content/posts/' + encodeURIComponent(slug) + '.md', FETCH_TIMEOUT);
-                    if (res2.ok) {
-                        mdCache[slug + ':en'] = await res2.text();
-                        mdCache[cacheKey] = mdCache[slug + ':en'];
-                    } else { throw e; }
-                } catch (e2) {
-                    const msg = e.name === 'AbortError'
-                        ? localizedI18n('blog.timeout', 'Request timed out. Please try again.')
-                        : localizedI18n('blog.notfound', 'Post not found.');
-                    $.blogContent.innerHTML = '<p class="blog-error">' + escapeHtml(msg) + '</p>';
-                    triggerFadeIns(document.getElementById('page-blog'));
-                    return;
-                }
-            } else {
-                const msg = e.name === 'AbortError'
-                    ? localizedI18n('blog.timeout', 'Request timed out. Please try again.')
-                    : localizedI18n('blog.notfound', 'Post not found.');
-                $.blogContent.innerHTML = '<p class="blog-error">' + escapeHtml(msg) + '</p>';
-                triggerFadeIns(document.getElementById('page-blog'));
-                return;
-            }
+            const msg = e.name === 'AbortError' ? 'Request timed out. Please try again.' : 'Post not found.';
+            $.blogContent.innerHTML = '<p class="blog-error">' + escapeHtml(msg) + '</p>';
+            triggerFadeIns(document.getElementById('page-blog'));
+            return;
         }
     }
-
-    const displayTitle = meta ? pickPostField(meta, 'title') : null;
-    const displayTags = meta ? pickPostField(meta, 'tag') : null;
 
     let header = '<div class="blog-post-header">';
     if (meta) {
         header += '<div class="blog-post-meta">'
             + '<span class="blog-post-date">' + formatDate(meta.date)
-            + (displayTags ? ' &middot; ' + (Array.isArray(displayTags) ? displayTags : [displayTags]).map(escapeHtml).join(', ') : '') + '</span>'
+            + (meta.tag ? ' &middot; ' + (Array.isArray(meta.tag) ? meta.tag : [meta.tag]).map(escapeHtml).join(', ') : '') + '</span>'
             + postByline(meta)
             + '</div>';
-        header += '<h1 class="blog-post-title">' + escapeHtml(displayTitle) + '</h1>';
+        header += '<h1 class="blog-post-title">' + escapeHtml(meta.title) + '</h1>';
     }
     header += '</div>';
 
-    const rendered = parseMarkdown(stripFrontmatter(mdCache[cacheKey]));
+    const rendered = parseMarkdown(stripFrontmatter(mdCache[slug]));
     // Content is from trusted local markdown files (content/posts/*.md), not user input
     $.blogContent.innerHTML = header + '<div class="blog-content">' + rendered + '</div>';
 
-    if (/\$/.test(mdCache[cacheKey])) {
+    if (/\$/.test(mdCache[slug])) {
         loadKaTeX().then(function () { renderMath($.blogContent); });
-    }
-
-    // If this post has translations, inject a language pill into the header
-    // so the reader can swap registers without leaving the post.
-    if (meta && Array.isArray(meta.translations) && meta.translations.length) {
-        injectPostLangSwitch($.blogContent, meta);
     }
 
     // Wire up any switcher figures emitted by the markdown parser. Each
@@ -565,28 +450,5 @@ function bindImageLightbox(root) {
         img.tabIndex = 0;
         img.setAttribute('role', 'button');
         img.setAttribute('aria-label', 'open ' + (img.alt || 'image') + ' full size');
-    });
-}
-
-// ─── i18n: re-render on language change ───
-// When the navbar lang toggle fires, the listing needs new titles/excerpts
-// and an in-progress post needs to refetch its JA sibling (or fall back to
-// EN). We hold $ at module scope by re-using the DOM cache via showBlogPost
-// / showBlogListing arguments; export a hook that main.js can wire.
-let _i18nWired = false;
-export function wireBlogI18n($) {
-    if (_i18nWired) return;
-    if (!window._i18n || !window._i18n.onChange) return;
-    _i18nWired = true;
-    window._i18n.onChange(function () {
-        // Re-render listing if it's visible.
-        if ($.blogListing && $.blogListing.style.display !== 'none') {
-            // posts.json is already cached; re-render synchronously.
-            if (postsCache && postsCache.length) renderListingView($);
-        }
-        // Re-render the current post if one is showing.
-        if (_currentPostSlug && $.blogPost && $.blogPost.style.display !== 'none') {
-            showBlogPost(_currentPostSlug, $);
-        }
     });
 }

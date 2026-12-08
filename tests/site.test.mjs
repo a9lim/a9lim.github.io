@@ -1,5 +1,5 @@
 // What the build can't see for itself. tools/build.mjs already throws on bad
-// frontmatter, links, tags, EN/JA mismatches and missed project-metadata sync;
+// frontmatter, links, tags, unrendered home cards and missed project-metadata sync;
 // these cover the markdown parser's nested state, what reaches dist/, and the
 // two places security policy is set. Run after `npm run build`.
 
@@ -87,12 +87,4 @@ test('Worker responses and static assets carry the same security policy', () => 
   }
   assert.equal(statics['Cache-Control'], 'public, max-age=0, must-revalidate');
   assert.match(readFileSync(join(ROOT, 'worker/http.js'), 'utf8'), /'Cache-Control', 'public, max-age=0, must-revalidate'/);
-});
-
-test('every data-i18n key in the shell resolves', () => {
-  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
-  const i18n = readFileSync(join(DIST, 'i18n.js'), 'utf8');
-  const keys = new Set([...i18n.matchAll(/^\s*(?:'([^']+)'|"([^"]+)"):/gm)].map(m => m[1] || m[2]));
-  const used = [...html.matchAll(/data-i18n(?:-title|-aria|-content|-alt|-href)?="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual([...new Set(used.filter(k => !keys.has(k)))], []);
 });

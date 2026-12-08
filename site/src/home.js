@@ -1,31 +1,16 @@
-// Populates the homepage "command-center" slab from home-data.json, which
-// tools/build.mjs generates from content/home/*.md plus the lastDeploy marker.
-// Everything rendered here goes through createElement/textContent — no
-// innerHTML.
-//
-// i18n: when window._i18n is present, content fields with a parallel `_ja`
-// sibling (now_ja, hyperfixation_ja, predictions_ja, askMeAbout_ja) are
-// swapped in for ja. On language change we re-render everything hydrated from
-// home-data.json.
+// The home page's live parts: the three latest posts (posts.json), the deploy
+// marker in the footer (home-data.json), and the keyboard cheatsheet. Every
+// card's copy is already in index.html, rendered there from content/home/ by
+// tools/build.mjs. Everything rendered here goes through
+// createElement/textContent — no innerHTML.
 
 let _homeInited = false;
 let _homeRendered = false;
-let _homeCache = { data: null, posts: null };
 
-// Resolves once the hydrated cards are in the DOM (or failed to load), so
-// code that positions against the page (the /#fits deep link) can wait.
+// Resolves once the post list is in the DOM (or failed to load), so code that
+// positions against the page (the /#fits deep link) can wait.
 let _homeDone;
 export const homeReady = new Promise((resolve) => { _homeDone = resolve; });
-
-function pickLang(obj, base) {
-    if (!obj) return null;
-    const lang = (window._i18n && window._i18n.getLang) ? window._i18n.getLang() : 'en';
-    if (lang !== 'en') {
-        const k = base + '_' + lang;
-        if (Object.prototype.hasOwnProperty.call(obj, k) && obj[k] != null) return obj[k];
-    }
-    return obj[base];
-}
 
 function el(tag, attrs, children) {
     const n = document.createElement(tag);
@@ -63,61 +48,6 @@ function relTime(iso) {
     return Math.floor(s / 31536000) + 'y ago';
 }
 
-function renderNow(pairs) {
-    const root = document.getElementById('home-now');
-    if (!root || !Array.isArray(pairs)) return;
-    clear(root);
-    for (const [k, v] of pairs) {
-        root.appendChild(el('dt', { class: 'home-now-k', text: k }));
-        root.appendChild(el('dd', { class: 'home-now-v', text: v }));
-    }
-}
-
-function renderHyperfix(fix) {
-    if (!fix) return;
-    const label = document.getElementById('home-fix-label');
-    const title = document.getElementById('home-fix-title');
-    const body  = document.getElementById('home-fix-body');
-    const link  = document.getElementById('home-fix-link');
-    if (label && fix.label) label.textContent = fix.label;
-    if (title) title.textContent = fix.title || '';
-    if (body)  body.textContent  = fix.body  || '';
-    if (link) {
-        if (fix.link) {
-            link.href = fix.link;
-            link.textContent = fix.linkLabel || fix.link;
-            link.style.display = '';
-        } else {
-            link.style.display = 'none';
-        }
-    }
-}
-
-function renderPredictions(rows) {
-    const root = document.querySelector('#home-pred tbody');
-    if (!root || !Array.isArray(rows)) return;
-    clear(root);
-    for (const [label, p, by] of rows) {
-        const tr = el('tr');
-        tr.appendChild(el('td', { class: 'home-pred-l', text: label }));
-        // Newsreader's tilde sits low enough to read as a minus; .tilde raises it.
-        const parts = String(p).split('~').flatMap((s, i) =>
-            i ? [el('span', { class: 'tilde', text: '~' }), s] : [s]);
-        tr.appendChild(el('td', { class: 'home-pred-p' }, parts.filter(Boolean)));
-        tr.appendChild(el('td', { class: 'home-pred-b', text: by }));
-        root.appendChild(tr);
-    }
-}
-
-function renderChips(tags) {
-    const root = document.getElementById('home-chips');
-    if (!root || !Array.isArray(tags)) return;
-    clear(root);
-    for (const t of tags) {
-        root.appendChild(el('span', { class: 'home-chip', text: t }));
-    }
-}
-
 function renderPosts(posts) {
     const root = document.getElementById('home-posts');
     if (!root || !Array.isArray(posts)) return;
@@ -128,11 +58,9 @@ function renderPosts(posts) {
         const link = el('a', { href: '/blog/' + p.slug, 'data-page': 'blog', class: 'home-post-link' });
         link.appendChild(el('time', { class: 'home-post-d', datetime: p.date, text: p.date }));
         link.appendChild(document.createTextNode(' '));
-        const title = pickLang(p, 'title') || p.title;
-        link.appendChild(el('span', { class: 'home-post-t', text: title }));
+        link.appendChild(el('span', { class: 'home-post-t', text: p.title }));
         li.appendChild(link);
-        const excerpt = pickLang(p, 'excerpt') || p.excerpt;
-        if (excerpt) li.appendChild(el('p', { class: 'home-post-x', text: excerpt }));
+        if (p.excerpt) li.appendChild(el('p', { class: 'home-post-x', text: p.excerpt }));
         root.appendChild(li);
     }
 }
@@ -162,18 +90,6 @@ async function fetchJSON(url) {
     } catch { return null; }
 }
 
-function renderFromCache() {
-    const { data, posts } = _homeCache;
-    if (data) {
-        renderNow(pickLang(data, 'now'));
-        renderHyperfix(pickLang(data, 'hyperfixation'));
-        renderPredictions(pickLang(data, 'predictions'));
-        renderChips(pickLang(data, 'askMeAbout'));
-        renderColophon(data.lastDeploy);
-    }
-    if (posts) renderPosts(posts);
-}
-
 async function loadAndRender() {
     if (_homeRendered) return;
     _homeRendered = true;
@@ -183,17 +99,9 @@ async function loadAndRender() {
         fetchJSON('/posts.json'),
     ]);
 
-    _homeCache = { data, posts };
-    renderFromCache();
+    if (data) renderColophon(data.lastDeploy);
+    if (posts) renderPosts(posts);
     _homeDone();
-
-    // Re-render hydrated content when the language flips. Static markup in
-    // index.html is handled by _i18n.applyDOM() automatically; this rerender
-    // covers the JSON-sourced fields (Now, Hyperfix, Predictions, AMA chips)
-    // and the post titles whose i18n siblings live in posts.json.
-    if (window._i18n && window._i18n.onChange) {
-        window._i18n.onChange(function () { renderFromCache(); });
-    }
 }
 
 // ── Keyboard cheatsheet overlay (triggered by `?`) ─────────────────────

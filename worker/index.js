@@ -57,14 +57,6 @@ function rewriteHTML(response, meta) {
           const tags = Array.isArray(meta.articleTag) ? meta.articleTag : [meta.articleTag];
           for (const t of tags) el.append(`<meta property="article:tag" content="${t}">`, { html: true });
         }
-        if (meta.canonical) {
-          el.append(`<link rel="alternate" hreflang="en" href="${meta.canonical}">`, { html: true });
-          // ?lang=ja is the same URL with a query param — same content, JS-side
-          // translation. Tells crawlers a JA variant exists at this URL.
-          const jaUrl = meta.canonical + (meta.canonical.includes('?') ? '&' : '?') + 'lang=ja';
-          el.append(`<link rel="alternate" hreflang="ja" href="${jaUrl}">`, { html: true });
-          el.append(`<link rel="alternate" hreflang="x-default" href="${meta.canonical}">`, { html: true });
-        }
       },
     })
     .on('#breadcrumb', {

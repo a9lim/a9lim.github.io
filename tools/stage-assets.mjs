@@ -19,7 +19,7 @@ const DIST = join(ROOT, 'dist');
 const PROJECTS = ['isochron', 'lumen', 'miasma', 'shoals', 'worldline'];
 
 const ROOT_FILES = ['LICENSE', 'README.md'];
-const SITE_FILES = ['404.html', 'i18n.js', 'main.js', 'styles.css'];
+const SITE_FILES = ['404.html', 'main.js', 'styles.css'];
 
 // draft/posts/*.md is staged over content/posts/*.md — same public path, so a
 // draft renders exactly like a published post. DRAFTS=1 (./dev.sh) only; a

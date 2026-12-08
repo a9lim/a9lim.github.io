@@ -4,7 +4,7 @@ The root site for **a9l.im**: a hand-written SPA, a content pipeline, a Cloudfla
 
 ## Layout
 
-- `site/` — the SPA shell (`index.html`, `main.js`, `i18n.js`, `styles.css`, `404.html`) and its modules in `site/src/`.
+- `site/` — the SPA shell (`index.html`, `main.js`, `styles.css`, `404.html`) and its modules in `site/src/`.
 - `content/` — every word a root-site visitor reads: posts, the project registry, homepage cards, the résumé source. `draft/` mirrors it, local only.
 - `shared/` — CSS and plain-script globals used by the root site and every sim.
 - `projects/{isochron,lumen,miasma,shoals,worldline}/` — submodules, each with its own `AGENTS.md`, deployed at `/{name}/`.
@@ -28,15 +28,16 @@ npm exec -- wrangler deploy --dry-run  # bundle check
 ```
 
 - `tools/stage-assets.mjs` recreates `dist/` from an allowlist, taking each project's **git-tracked** files minus dot-paths, `docs/`, `tests/`, `tools/`, `node_modules/`, `*.test.mjs` and root `AGENTS.md`/`CLAUDE.md`. So a new project file needs `git add` to ship, and every other root-level file in a project (`README.md`, `about.md`) is public.
-- `tools/build.mjs` derives everything content-dependent into `dist/` and `.build/` and throws on bad frontmatter, links, tags, EN/JA mismatches and missed project-metadata sync. Generated files live only there; a build leaves `git status` clean. Pandoc, Tectonic and the source fonts bootstrap into `.build/`, pinned and checksum-verified.
+- `tools/build.mjs` derives everything content-dependent into `dist/` and `.build/` and throws on bad frontmatter, links, tags, a home card with no region and missed project-metadata sync. Generated files live only there; a build leaves `git status` clean. Pandoc, Tectonic and the source fonts bootstrap into `.build/`, pinned and checksum-verified.
 - The Worker imports `.build/content.generated.mjs`, so Wrangler needs a completed build. Keep `html_handling: "auto-trailing-slash"`: `drop-trailing-slash` broke project pages in production and doesn't reproduce locally.
 - CI (`.github/workflows/ci.yml`) runs `npm test` and the dry run on every push; each sim's repository runs its own suite. A test earns its place only where a failure would be silent: one check per mechanism, nothing that restates the code or snapshots a tuned value.
 - Deploys are manual. `./deploy.sh` builds **from the working tree** (uncommitted edits ship), deploys, purges the hostname cache (token: Keychain item `a9l.im-cloudflare-cache-purge`, or `CLOUDFLARE_CACHE_PURGE_TOKEN`) and checks the new `home-data.json` marker is live. That marker doesn't prove pages load: after policy, routing or asset changes, load the live site and check for console errors and 404s.
 
 ## Content
 
-- `content/` is the source of truth for root-site copy: `{name}.md` with an optional `{name}.ja.md`. Frontmatter takes scalars and simple `- item` lists; the build validates each kind's fields.
-- **Tags** drive `?tag=`. A tag's slug comes from its English label, and Japanese labels match by position, so a `.ja.md` list has the same length and order. Projects carry 2–4 tags from a small vocabulary (subject and language, not rendering tech) so the chips stay one row; reuse a tag before minting a near-synonym.
+- `content/` is the source of truth for root-site copy, one `{name}.md` per entry, in English only (the Japanese translation was retired 2026-12-07; the sims keep their own). Frontmatter takes scalars and simple `- item` lists; the build validates each kind's fields.
+- **Home**: each `content/home/` card renders at build time into its `<!-- content:{name} -->` region of `site/index.html`, which holds only the empty markers; the page needs no script to show its copy. A card file without a region fails the build, so adding a section means a region in `index.html` and a renderer in `tools/build.mjs`. `site.md` fills the `<head>` and the WebSite JSON-LD.
+- **Tags** drive `?tag=`; a tag's slug comes from its label. Projects carry 2–4 tags from a small vocabulary (subject and language, not rendering tech) so the chips stay one row; reuse a tag before minting a near-synonym.
 - **Project docs**: each sim's `about.md` carries `name` (equal to its registry `title`), `title`, `description` and `updated`, plus its about panel's text. The build writes these into the staged `index.html`, the one UI source with `lastUpdated`, and `i18n/strings.js`; project source is never modified. Bump `updated` to date a material change.
 - **Horizons** (`content/home/horizons.md`) holds the figure's tables; `tools/horizon-fit.mjs` is the fit's only implementation, so editing a table refits. Check `docs/horizons/AGENTS.md` before changing its inputs.
 - **Drafts**: `draft/` shadows `content/` by slug when `DRAFTS=1` (`./dev.sh`); `./deploy.sh` and `npm test` clear it. Everything in it but its README is gitignored. Publishing is moving the file into `content/`.
