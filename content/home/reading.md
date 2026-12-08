@@ -1,5 +1,5 @@
 ---
-label: What I've Been Reading
+label: What I've been reading
 title: Neural Networks Are Already Clean
 link: https://already-clean.goodfire.com/
 linkLabel: Blog Post
