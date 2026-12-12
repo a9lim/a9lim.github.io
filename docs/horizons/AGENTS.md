@@ -6,7 +6,7 @@ singularity", `content/home/horizons.md`, fitted at build time by
 Todd's plot of log AI time horizon against log time left until a fitted
 singularity: a straight line, August 2027, exponent 5.6. It lived in another
 workspace as `reverse-log` until 2026-11-20; a pointer there leads here. Work
-of a9 and Claude, 11 November to 4 December 2026. Nothing here is staged or deployed;
+of a9 and Claude, 11 November to 12 December 2026. Nothing here is staged or deployed;
 `data/`, the plots and `result.json` are ignored, and all but `data/`
 regenerate from the scripts, which print every number.
 
@@ -43,6 +43,16 @@ ruler at the top stays the open question. On the same index OpenAI's own
 record doesn't ask for a singularity, and one date for both labs fits worse
 than a date each: the hyperbola's support is Claude's trajectory on AECI.
 
+Anthropic's 11 December AI R&D risk update (`risk_dec11.py`) re-scores every
+Claude model after a benchmark audit (2.17x slope change, Model 7, the
+November model, at 187.15) and doesn't move the date: 2027.86 (2027.54 to
+2028.35). The RSI working paper beside it runs on the 4 December scores, and
+its estimating equation holds both of the figure's curves: the hyperbola is
+its a = 0 edge, all acceleration put down to feedback. On Claude's AECI alone
+that edge gives 2027.78 to 2027.89 but can't be told from the paper's other
+cases; the long record is what pins it, and on the pooled ruler it loosens
+to the paper's λ = 0.1 corner (2029 to 2031).
+
 ## Run it
 
     python series.py         # the figure's table checked against its sources; inputs and pairings
@@ -63,8 +73,9 @@ than a date each: the hyperbola's support is Claude's trajectory on AECI.
     python regimes.py; python regimes_plot.py   # double exponential against one and two breaks, regimes.png
     python aeci_dec4.py; python aeci_dec4_plot.py   # Anthropic's 4 December AECI against the figure, aeci-dec4.png
     python map_labs_plot.py  # the figure's map with and without OpenAI's pairs, map-labs.png
+    python risk_dec11.py; python risk_dec11_plot.py   # the 11 December risk update and the RSI paper, risk-dec11.png
 
-numpy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
+numpy, scipy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
 
 ## One source for each thing
 
@@ -128,6 +139,18 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   Mythos 5.2),
   `https://assets.claude.com/27d60918d218125e7504bc7354c4b4626ec56b11.pdf`,
   Table 2.3.5.3.A and Figure 2.3.5.3.B.
+- `anthropic-2026-12-11/` (retrieved 2026-12-12; plain curl works): the AI
+  R&D Risk Update, `https://www.anthropic.com/dec-2026-aird-risk-update`
+  (it resolves to a PDF on assets.claude.com), with `figure-2.1.1.A.png`, its
+  AECI chart, extracted from page 8. That refit is published only as the
+  raster; `risk_dec11.py` reads it (to about 0.1 points and a day). The
+  alignment update, `https://www.anthropic.com/dec-2026-alignment-risk-update`;
+  the overview, `https://www.anthropic.com/news/risk-report-updates`; and the
+  working paper, Jones, Hermle, Jones, Korinek, Tonetti and McCrory,
+  "Recursive Self-Improvement and the Pace of AI Progress",
+  `https://www.anthropic.com/research/working-papers/2026-04`, with its
+  summary, `https://www.anthropic.com/research/acceleration-in-ai-capabilities`.
+  The paper's data are the 4 December scores (its Figure 1 note).
 - The tweet, `https://x.com/ben_j_todd/status/2119787039210049930`, and
   Nikola Jurkovic's map, `TH = 3.46 h * exp(0.148 * (AECI - 150))`,
   `https://x.com/nikolaj2030/status/2118777653981507716`.
@@ -145,8 +168,10 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   build throws if one does. Restarting the record later lets in models below
   it, and of two on one day only the better by horizon counts.
 - Take every AECI from one fit. METR's chart (21 points), the card (6
-  November) and Anthropic's 4 December chart are three refits, and each
-  widens the top; replace a whole column, never splice.
+  November), Anthropic's 4 December chart and the 11 December risk update
+  are four refits, and each widens the top; replace a whole column, never
+  splice. The 11 December one scores no OpenAI model, so moving to it would
+  leave the map's seven OpenAI pairs on another fit.
 - The map goes through every model with both a v1.1 horizon and an AECI,
   whatever its lab (a9, 4 December); those off the frontier sit in the
   calibration table. Anthropic's GPT-4 is the June 2023 snapshot and its Opus
@@ -315,3 +340,56 @@ fits the slope gap above, an index or settings effect that favors Claude's
 late models, better than a lab pulling away. It can't separate the two, and
 the scoring isn't symmetric: Claude at best internal settings and internal
 dates, OpenAI at public ones, with no OpenAI checkpoints.
+
+**Anthropic's 11 December risk update and the RSI paper** (`risk_dec11.py`,
+`risk-dec11.png`). The AI R&D Risk Update re-scores every Claude model after
+an audit of the benchmark data (over 600 corrections; 2.17x slope change, 95%
+1.74 to 2.67, 15.0 points a year before October 2025 and 32.6 since), and
+publishes the scores only as a picture. Read off it, 3.5 Sonnet is 129.95,
+every date it shares with the 4 December chart lands within two days, and one
+slope change through its 18 frontier points gives 14.9 to 32.7 (2.19x).
+Against 4 December, Sonnet 4.5 through Model 4 sit 0.5 to 0.9 lower, Model 7
+0.85 higher (187.15), and two frontier points are new, Model 2 early (10
+July, 171.33) and Model 6 (6 November, 182.89); the early Mythos Preview gets
+an AECI (163.55), a sixteenth map pair. On all of it: 2027.86 (2027.54 to
+2028.35), +7.7, 5.11 points a doubling. The working paper runs on the 4
+December scores, so it is a second reading of the figure's own points. Its
+estimating equation, d ln ΔAECI/dt = a + b ΔAECI, holds both of the figure's
+curves: b = 0 is the double exponential, and a = 0 is the hyperbola with
+b = ln 2/α (α 30.4 points per halving of the time left, b 0.0228). The paper
+fixes a = λ g_κ from measured input growth (g_κ 1.38, λ 0.1 to 1), so the
+figure is its model with every bit of acceleration put down to feedback. Its
+Table D1 reproduces here to within months, not exactly, as its 18 points
+aren't published (λ = 0.1: b 0.0165 against 0.014, infinity 2028.06 against
+May 2028), and the figure's mean acceleration over the paper's window is
+0.48 a year, the paper's measured 0.48. On Claude's frontier alone a is
+free: 0 to 0.69 sit within 0.6 AICc, a = 0 puts infinity at 2027.78 (2027.89
+on the 11 December points), and one slope change fits better than any of them
+(RMSE 1.49 against 1.66 to 1.77). On the figure's series, 2019 to 2026, a is
+pinned: a = 0 is best, a = 0.14 (λ = 0.1) 1.8 behind with infinity 2028.77,
+and b turns negative from a = 0.35, 7.9 behind; the paper's λ = 0.5 and 1 are
+17.7 and 28.2 behind. On pooled_dec4 the pin loosens and moves: a = 0.10 to
+0.14 is best (infinity 2029.9 to 2030.8), a = 0 is 0.8 behind (2028.71), b
+turns negative from 0.27, and λ = 0.5 and 1 are still 9.4 and 17.7 behind. The
+paper's rising-elasticity tables reach infinity in 30 of 36 cases, 2027.21 to
+2029.04, median 2028.08; its median dates for AECI 300 are January 2028
+(rising) and February 2029 (constant), and one slope change carried reaches
+it in June 2030; the figure reaches it at 2027.80. Reading (synthesis): the
+paper and the figure say one thing from one set of points and differ only
+where Claude's AECI can't decide, so what settles a is METR's 2019 to 2024
+horizons on the ruler at the top, the question already open. Neither ruler
+leaves room for the paper's non-explosive constant-elasticity cases. The
+update also prices index choices the record suspected: link function (log-log
+4.0x, complementary log-log 1.1x), early models' computer-use scores dropped
+(1.78x with them), public release dates (1.9x), Epoch's 128k-token output cap
+(about 3 points on recent models, now scored apart), and only four of 500
+benchmark versions harder than Model 7, where the benchmarks are a quarter as
+sensitive as at 150. It offers the mechanism the OpenAI comparison couldn't
+separate from an index effect: AI R&D speedup inside Anthropic, about 2x by
+September on researcher interviews. Its pacing (next pretraining delayed to
+January, a 14-day wait before capabilities use, not in effect for these
+models) breaks both models' premise. In the paper any wait removes the
+finite-time singularity while growth still accelerates, and a 1 to 3-month
+wait delays AECI 300 by 3 to 9 months; so a next frontier point short of the
+hyperbola (about 199 in mid-February, 207 in April) won't tell a step change
+from pacing.
