@@ -1,11 +1,11 @@
 ---
-title: Isochron
-href: /isochron
+title: World
+href: /world
 order: 160
 major: true
 external: false
 emoji: 🌋
-seoName: Isochron — Planet Simulator
+seoName: World — Planet Simulator
 tags:
   - geology
   - climate

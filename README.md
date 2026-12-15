@@ -50,7 +50,7 @@ Deployment is manual through `./deploy.sh`. It builds, deploys with the pinned W
 | [Lumen](https://a9l.im/lumen) | Pulse the enzymes of a kinetic model of cellular energy metabolism (glycolysis, the Krebs and Calvin cycles, electron transport, ATP synthase) and watch flux, cofactor pools and the proton gradient answer, in five organisms. |
 | [Shoals](https://a9l.im/shoals) | Trade stock, bonds, VXHCN volatility futures, American options, and AI-milestone binaries through the last years of the race — stochastic pricing, a hidden capability model, and six ways it ends. |
 | [Miasma](https://a9l.im/miasma) | Run six spatial epidemic experiments, from the outbreak threshold and herd immunity to antigenic drift and spillover, on four glued hex-grid surfaces drawn as an epidemiological atlas, and paint your own interventions. |
-| [Isochron](https://a9l.im/isochron) | Run an Earth-like planet from plate tectonics to weather on one globe: seafloor that spreads and sinks, rivers that wear down mountains, ice ages paced by the orbit, a carbon thermostat, ocean gyres, tides that slow its spin, and weather fronts. Or set people on it, from the first of them through farming and industry to the machines that outgrow them. |
+| [World](https://a9l.im/world) | Run an Earth-like planet from plate tectonics to weather on one globe: seafloor that spreads and sinks, rivers that wear down mountains, ice ages paced by the orbit, a carbon thermostat, ocean gyres, tides that slow its spin, and weather fronts. Or set people on it, from the first of them through farming and industry to the machines that outgrow them. |
 <!-- /content:sim-table -->
 
 ## License

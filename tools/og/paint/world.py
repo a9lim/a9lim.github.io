@@ -1,4 +1,4 @@
-"""Isochron — the asymptote.
+"""World — the asymptote.
 
 FROZEN (a9, 2026-11-19): the card stays as painted however the sim changes. It's a
 painting of the project's idea, not a record of the model: never repaint it.
@@ -9,7 +9,7 @@ hominins, and the spire stands where the dial runs out. The night is still
 over the camp. The day comes up beyond the spire.
 
 Nothing along that horizon is placed by hand. It is one seeded run of
-Isochron's people (isochron-run.json, which isochron-run.mjs writes from
+World's people (world-run.json, which world-run.mjs writes from
 `tools/people-run.mjs earthlike`) laid on the follow dial's axis, where a
 doubling of whatever grows fastest takes the same width: 1.56 million years
 of foragers in the first tenth, ten thousand years of farming in the next
@@ -47,7 +47,7 @@ its top already has the Sun while the ground is in the Earth's shadow, so its
 lights are on only below that line. The sky's upper left is left quiet, where
 the card's type is set.
 
-    python3 isochron.py [scale=2] [out=../art/isochron.png]
+    python3 world.py [scale=2] [out=../art/world.png]
 
 Painted by Claude, 2026-11-16.
 """
@@ -65,7 +65,7 @@ from brush import F, Canvas, col, mix, rect, arc, spline, FLAT, ROUND, FILBERT, 
 
 W, H = 1200, 630
 SCALE = float(sys.argv[1]) if len(sys.argv) > 1 else 2.0
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "art", "isochron.png")
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "art", "world.png")
 t0 = time.time()
 cv = Canvas(W, H, SCALE, ground=(0.05, 0.07, 0.16), seed=1559)
 rng = cv.rng
@@ -81,7 +81,7 @@ def smooth(a, b, x):
 
 
 # ----------------------------------------------------------------- the run ---
-RUN = json.load(open(os.path.join(HERE, "isochron-run.json")))
+RUN = json.load(open(os.path.join(HERE, "world-run.json")))
 AX = np.array(RUN["axis"], float)
 COL = {name: i for i, name in enumerate(RUN["columns"])}
 FLANK = np.array(RUN["flank"], float)

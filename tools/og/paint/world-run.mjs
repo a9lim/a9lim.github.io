@@ -1,13 +1,13 @@
-// FROZEN (a9, 2026-11-19): Isochron's card stays as painted however the sim changes, so this isn't run
+// FROZEN (a9, 2026-11-19): World's card stays as painted however the sim changes, so this isn't run
 // again. It's kept as the record of how the card's run was made, against the model of 2026-11-16 (it reads
 // `lineages`, which the model no longer has).
 //
-// The run Isochron's card is painted from: a seeded history of the people's model
-// (projects/isochron/tools/people-run.mjs), laid on the follow dial's axis, as
-// isochron-run.json beside this file. The painting reads only that.
+// The run World's card is painted from: a seeded history of the people's model
+// (projects/world/tools/people-run.mjs), laid on the follow dial's axis, as
+// world-run.json beside this file. The painting reads only that.
 //
-//   (cd projects/isochron && QUIET=1 AFTER=30 OUT=/tmp/run.json node tools/people-run.mjs earthlike)
-//   node tools/og/paint/isochron-run.mjs /tmp/run.json
+//   (cd projects/world && QUIET=1 AFTER=30 OUT=/tmp/run.json node tools/people-run.mjs earthlike)
+//   node tools/og/paint/world-run.mjs /tmp/run.json
 //
 // The axis is the follow dial's wall-clock (tools/people/fit.mjs, followDial: a doubling
 // of what grows fastest takes 10 s, within the dial's range), as a fraction f of the way
@@ -17,11 +17,11 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const iso = path.resolve(here, '..', '..', '..', 'projects', 'isochron');
-const { paceOf } = await import(path.join(iso, 'src', 'engine', 'people.js'));
+const sim = path.resolve(here, '..', '..', '..', 'projects', 'world');
+const { paceOf } = await import(path.join(sim, 'src', 'engine', 'people.js'));
 
 const src = process.argv[2];
-if (!src) throw new Error('usage: node isochron-run.mjs <run.json from tools/people-run.mjs>');
+if (!src) throw new Error('usage: node world-run.mjs <run.json from tools/people-run.mjs>');
 const run = JSON.parse(readFileSync(src, 'utf8'));
 const h = run.history;
 const first = {};
@@ -77,7 +77,7 @@ const out = {
   axis,
   flank,
 };
-const dst = path.join(here, 'isochron-run.json');
+const dst = path.join(here, 'world-run.json');
 writeFileSync(dst, JSON.stringify(out).replace(/\],\[/g, '],\n[') + '\n');
 console.log(`${axis.length} rows on the axis, ${flank.length} on the flank; the dial at ${wDial.toFixed(0)} s; a unit of height is ${scale.toPrecision(4)} minds → ${dst}`);
 console.log(Object.entries(out.events).map(([k, v]) => `${k} f ${v.f} (${v.yearsBeforeDial} yr before the dial)`).join(' · '));

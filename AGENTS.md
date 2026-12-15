@@ -7,7 +7,7 @@ The root site for **a9l.im**: a hand-written SPA, a content pipeline, a Cloudfla
 - `site/` — the SPA shell (`index.html`, `main.js`, `styles.css`, `404.html`) and its modules in `site/src/`.
 - `content/` — every word a root-site visitor reads: posts, the project registry, homepage cards, the résumé source. `draft/` mirrors it, local only.
 - `shared/` — CSS and plain-script globals used by the root site and every sim.
-- `projects/{isochron,lumen,miasma,shoals,worldline}/` — submodules, each with its own `AGENTS.md`, deployed at `/{name}/`.
+- `projects/{lumen,miasma,shoals,world,worldline}/` — submodules, each with its own `AGENTS.md`, deployed at `/{name}/`.
 - `papers/ogdoad/` — submodule; the build reads only `writeups/{name}.{tex,bib,pdf}` for paper posts.
 - `worker/` — routing, SSR and JSON-LD (`index.js`), response policy (`http.js`), `POST /api/surveys` (`surveys.js`), Analytics Engine writes.
 - `static/` — copied as-is to the deploy root (`_headers`, fonts, icons, blog assets; renew `.well-known/security.txt`'s `Expires` yearly).
@@ -67,7 +67,7 @@ Editorial and quiet: one serif (Newsreader, with STIX Two and Shippori Mincho fo
 
 ## Social cards
 
-Each card is a painting made as a program (`tools/og/paint/{name}.py` on the bristle-brush engine `brush.py`; each file's docstring says what it shows), with the seal and name set over it in Newsreader by `tools/og/{name}.html`. Every mark reads something in the model, and each card spends its one red where its sim does. `cd tools/og && npm install && npm run generate` paints every card; `node generate.js {name} --repaint` one. After repainting, bump its `?v=` revision: the sim's two image tags, or for the root card `site/index.html`, `worker/index.js`, `static/manifest.json` and `OG_REVISION` in `tools/build.mjs`. **Isochron's card is frozen**: never re-exported or repainted, however the sim changes.
+Each card is a painting made as a program (`tools/og/paint/{name}.py` on the bristle-brush engine `brush.py`; each file's docstring says what it shows), with the seal and name set over it in Newsreader by `tools/og/{name}.html`. Every mark reads something in the model, and each card spends its one red where its sim does. `cd tools/og && npm install && npm run generate` paints every card; `node generate.js {name} --repaint` one. After repainting, bump its `?v=` revision: the sim's two image tags, or for the root card `site/index.html`, `worker/index.js`, `static/manifest.json` and `OG_REVISION` in `tools/build.mjs`. **World's card is frozen**: never re-exported or repainted, however the sim changes.
 
 ## Root-site details
 

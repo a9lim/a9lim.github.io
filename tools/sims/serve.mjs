@@ -11,7 +11,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
-const PROJECTS = ['worldline', 'lumen', 'miasma', 'shoals', 'isochron'];
+const PROJECTS = ['worldline', 'lumen', 'miasma', 'shoals', 'world'];
 const port = +(process.argv[2] || 8790);
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -40,7 +40,7 @@ createServer(async (req, res) => {
     if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
     const body = await readFile(file);
     const headers = { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' };
-    if (top[0] === 'worldline' || top[0] === 'isochron') { headers['Cross-Origin-Embedder-Policy'] = 'credentialless'; headers['Cross-Origin-Opener-Policy'] = 'same-origin'; }
+    if (top[0] === 'worldline' || top[0] === 'world') { headers['Cross-Origin-Embedder-Policy'] = 'credentialless'; headers['Cross-Origin-Opener-Policy'] = 'same-origin'; }
     res.writeHead(200, headers).end(body);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain' }).end('not found: ' + path);

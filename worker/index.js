@@ -163,11 +163,11 @@ export default {
       return Response.redirect(`${origin}/resume.pdf`, 308);
     }
 
-    // Geon and Cyano were renamed Worldline and Lumen (2026-10-23). Their old
-    // paths have no assets, so they fall through to here.
-    const renamed = pathname.match(/^\/(geon|cyano)(\/.*)?$/);
+    // Renamed sims: Geon and Cyano became Worldline and Lumen (2026-10-23), Isochron
+    // became World (2026-12-14). Their old paths have no assets, so they fall through to here.
+    const renamed = pathname.match(/^\/(geon|cyano|isochron)(\/.*)?$/);
     if (renamed) {
-      const target = renamed[1] === 'geon' ? '/worldline' : '/lumen';
+      const target = { geon: '/worldline', cyano: '/lumen', isochron: '/world' }[renamed[1]];
       return Response.redirect(`${origin}${target}${renamed[2] || ''}${url.search}`, 308);
     }
 

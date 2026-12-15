@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const DIST = join(ROOT, 'dist');
-const PROJECTS = ['isochron', 'lumen', 'miasma', 'shoals', 'worldline'];
+const PROJECTS = ['lumen', 'miasma', 'shoals', 'world', 'worldline'];
 
 const ROOT_FILES = ['LICENSE', 'README.md'];
 const SITE_FILES = ['404.html', 'main.js', 'styles.css'];
