@@ -24,6 +24,11 @@ def dexp(t, Y):
     """y = d0 + d1 * exp(c * (t - 2019)), a double exponential in the horizon, fitted to each row of Y -> (d0, d1, c, sse)."""
     r = js('dexp', t=np.asarray(t, float), Y=np.atleast_2d(np.asarray(Y, float)))
     return tuple(np.array(r[k], float) for k in ('d0', 'd1', 'c', 'sse'))
+def pw(t, Y):
+    """The figure's piecewise exponential (two changes of doubling time; tools/horizon-fit.mjs fitPiecewise) fitted to
+    each row of Y -> (c1, c2, b, sse), b the coefficients of 1, t - 2019, (t - c1)+ and (t - c2)+."""
+    r = js('pw', t=np.asarray(t, float), Y=np.atleast_2d(np.asarray(Y, float)))
+    return tuple(np.array(r[k], float) for k in ('c1', 'c2', 'b', 'sse'))
 def hyp_at(s, a, alpha, ts):
     """The hyperbola at dates s (last axis); infinite from the singularity on."""
     a, alpha, ts = (np.asarray(v, float)[..., None] for v in (a, alpha, ts)); s = np.asarray(s, float)
@@ -51,9 +56,11 @@ def fit_horizons(series, calibration=(), B=2000, seed=20261111, views=('hours', 
         h, d = V['hyperbolic'], V['doubleExponential']
         out['views'][view] = dict(
             y=np.array(V['y'], float), points=[(p[0], p[1], p[2], bool(p[3])) for p in V['points']],
-            band=dict(t=np.array(V['band']['t'], float), hyp=np.array(V['band']['hyp'], float), dexp=np.array(V['band']['dexp'], float)),
+            band=dict(t=np.array(V['band']['t'], float), hyp=np.array(V['band']['hyp'], float), dexp=np.array(V['band']['dexp'], float),
+                      pw=np.array(V['band']['pw'], float)),
             hyp=dict(a=h['a'], alpha=h['alpha'], ts=h['ts'], low=h['low'], high=h['high'], sse=h['sse'], exponent=h['exponent']),
-            dexp=dict(d0=d['d0'], d1=d['d1'], c=d['c'], sse=d['sse']))
+            dexp=dict(d0=d['d0'], d1=d['d1'], c=d['c'], sse=d['sse']),
+            pw=dict(c1=V['piecewise']['c1'], c2=V['piecewise']['c2'], b=V['piecewise']['b'], sse=V['piecewise']['sse']))
     return out
 
 # ---------- the simple curves side by side
@@ -106,14 +113,16 @@ def fit_pw(t, y):
     sse, C, B = breaks(t, y, 1, np.linspace(t.min() + 0.25, t.max() - 0.15, 400))
     c, b = float(C[0, 0]), B[0]
     return dict(name='one slope change', p=4, sse=float(sse[0]), c=c, b=b, pred=_hinge_pred((c,), b))
-PW2_GRID = dict(step=0.05, min_gap=0.5, min_pts=2)
+PW2_GRID = dict(step=0.05, min_gap=0.5, min_pts=2)     # fitPiecewise's knot rules, for studies that search knots themselves
 def fit_pw2(t, y):
-    """Two changes of doubling time, knots 0.05 yr apart on the grid, at least half a year between them, and at least two
-    dates after each knot."""
-    g = np.arange(t.min() + 0.25, t.max() - 0.15 + 1e-9, PW2_GRID['step'])
-    sse, C, B = breaks(t, y, 2, g, PW2_GRID['min_gap'], PW2_GRID['min_pts'])
-    c, b = tuple(float(v) for v in C[0]), B[0]
-    return dict(name='two slope changes', p=6, sse=float(sse[0]), c=c, b=b, pred=_hinge_pred(c, b))
+    """Two changes of doubling time, the figure's piecewise exponential since 15 December (fit by the site's code, pw):
+    knots 0.05 yr apart on the grid, at least half a year between them, and at least two dates after each knot. b holds
+    the coefficients of 1, t - 2019 and the two hinges, so b[1:] are the slope and its two changes."""
+    c1, c2, b, sse = (v[0] for v in pw(t, np.asarray(y, float)[None]))
+    c = (float(c1), float(c2))
+    return dict(name='two slope changes', p=6, sse=float(sse), c=c, b=b,
+                pred=lambda s: b[0] + b[1] * (np.asarray(s, float) - T0) + b[2] * np.maximum(np.asarray(s, float) - c[0], 0)
+                + b[3] * np.maximum(np.asarray(s, float) - c[1], 0))
 FITS = (fit_lin, fit_dexp, fit_quad, fit_hyp, fit_pw)
 
 def loo(t, y, fitter):

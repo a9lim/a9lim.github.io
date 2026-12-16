@@ -15,11 +15,19 @@
 //    horizon and converts AECI-only models through the map; "aeci" takes each
 //    model's AECI and converts horizon-only models through the inverse map.
 // 3. In each view, a hyperbola y = a − alpha·log2(ts − t) (profiled over ts)
-//    and a double exponential y = d0 + d1·exp(c·(t − 2019)) (profiled over c).
+//    and a piecewise exponential, a line in y whose slope changes twice,
+//    y = b0 + b1·(t − 2019) + b2·(t − c1)+ + b3·(t − c2)+, its knots searched
+//    over every pair on a 0.05-year grid from a quarter year after the first
+//    date to 0.15 years before the last, at least half a year apart, with at
+//    least two dates after each knot. These two are drawn. A double
+//    exponential y = d0 + d1·exp(c·(t − 2019)) (profiled over c) is fitted
+//    beside them for the analysis in docs/horizons/, which the site doesn't
+//    carry: the record rejects it (docs/horizons/aeci_dec15.py).
 // 4. Bands and the singularity interval: B bootstrap replicates. Each draws
 //    the map's parameters from their sampling distribution (multivariate t),
 //    moves the converted points accordingly, resamples the fit's residuals,
-//    and refits. The points' own intervals are not resampled: METR's
+//    and refits (the piecewise exponential's knots too, on its own stream of
+//    draws, so adding it left the other two fits' draws as they were). The points' own intervals are not resampled: METR's
 //    intervals share one task suite (horizons) or one benchmark set (AECI)
 //    across models, so independent draws would overstate the noise.
 // 5. Point intervals: native ones are METR's; converted ones come from
@@ -113,6 +121,78 @@ export function fitDexp(t, y) {
     const c = profile((k) => at(k).sse, 0.02, 2, 120);
     const { b0, b1, sse } = at(c);
     return { d0: b0, d1: b1, c, sse, f: (s) => b0 + b1 * Math.exp(c * (s - T0)) };
+}
+
+// The piecewise exponential's knot pairs on dates t, each with an orthonormal
+// basis of its four columns (two passes of modified Gram–Schmidt) and the
+// triangular factor that recovers the coefficients, so a fit is a projection
+// per pair. Every row fitted on the same dates shares them.
+const KNOTS = { step: 0.05, gap: 10, minPts: 2 }; // gap in grid steps: half a year
+export function knotPairs(t) {
+    const n = t.length, tmin = Math.min(...t), tmax = Math.max(...t);
+    const grid = [];
+    for (let i = 0; tmin + 0.25 + KNOTS.step * i <= tmax - 0.15 + 1e-9; i++) grid.push(tmin + 0.25 + KNOTS.step * i);
+    const count = (a, b) => t.reduce((k, s) => k + (s > a && s <= b ? 1 : 0), 0);
+    const pairs = [];
+    for (let i = 0; i < grid.length; i++) {
+        for (let j = i + KNOTS.gap; j < grid.length; j++) {
+            if (count(grid[i], grid[j]) >= KNOTS.minPts && count(grid[j], Infinity) >= KNOTS.minPts) pairs.push([grid[i], grid[j]]);
+        }
+    }
+    const P = pairs.length, Q = new Float64Array(P * 4 * n), Rt = new Float64Array(P * 16);
+    const a = new Float64Array(n);
+    for (let p = 0; p < P; p++) {
+        const [c1, c2] = pairs[p], q = p * 4 * n, r = p * 16;
+        for (let k = 0; k < 4; k++) {
+            for (let i = 0; i < n; i++) {
+                const s = t[i];
+                a[i] = k === 0 ? 1 : k === 1 ? s - T0 : Math.max(s - (k === 2 ? c1 : c2), 0);
+            }
+            for (let pass = 0; pass < 2; pass++) {
+                for (let j = 0; j < k; j++) {
+                    let d = 0;
+                    for (let i = 0; i < n; i++) d += Q[q + j * n + i] * a[i];
+                    for (let i = 0; i < n; i++) a[i] -= d * Q[q + j * n + i];
+                    Rt[r + j * 4 + k] += d;
+                }
+            }
+            let norm = 0;
+            for (let i = 0; i < n; i++) norm += a[i] * a[i];
+            norm = Math.sqrt(norm);
+            Rt[r + k * 4 + k] = norm;
+            for (let i = 0; i < n; i++) Q[q + k * n + i] = a[i] / norm;
+        }
+    }
+    return { n, pairs, Q, R: Rt };
+}
+
+export function fitPiecewise(t, y, K = knotPairs(t)) {
+    const { n, pairs, Q, R: Rt } = K;
+    let yy = 0;
+    for (let i = 0; i < n; i++) yy += y[i] * y[i];
+    let best = -1, bestSse = Infinity;
+    for (let p = 0; p < pairs.length; p++) {
+        let s = yy;
+        for (let k = 0, q = p * 4 * n; k < 4; k++, q += n) {
+            let d = 0;
+            for (let i = 0; i < n; i++) d += Q[q + i] * y[i];
+            s -= d * d;
+        }
+        if (s < bestSse) { bestSse = s; best = p; }
+    }
+    if (best < 0) throw new Error('piecewise fit: no knot pair leaves two dates after each knot');
+    const z = [0, 0, 0, 0], b = [0, 0, 0, 0], q = best * 4 * n, r = best * 16;
+    for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) z[k] += Q[q + k * n + i] * y[i];
+    for (let k = 3; k >= 0; k--) {
+        let v = z[k];
+        for (let j = k + 1; j < 4; j++) v -= Rt[r + k * 4 + j] * b[j];
+        b[k] = v / Rt[r + k * 4 + k];
+    }
+    const [c1, c2] = pairs[best];
+    const f = (s) => b[0] + b[1] * (s - T0) + b[2] * Math.max(s - c1, 0) + b[3] * Math.max(s - c2, 0);
+    let sse = 0;
+    for (let i = 0; i < n; i++) { const e = y[i] - f(t[i]); sse += e * e; }
+    return { c1, c2, b, sse, f };
 }
 
 function quantile(sorted, q) {
@@ -261,7 +341,8 @@ export function fitRaw(series, calibration, { B = 2000, seed = 20261111, views =
         });
 
         // 3. central fits
-        const hyp = fitHyp(t, y), dex = fitDexp(t, y);
+        const K = knotPairs(t);
+        const hyp = fitHyp(t, y), dex = fitDexp(t, y), pw = fitPiecewise(t, y, K);
 
         // band grid: dates, plus log-spaced times before this view's singularity
         const grid = [];
@@ -271,16 +352,18 @@ export function fitRaw(series, calibration, { B = 2000, seed = 20261111, views =
         const G = grid.length;
 
         // 4. bootstrap
-        const hypFit = t.map((s) => hyp.f(s)), dexFit = t.map((s) => dex.f(s));
-        const hypRes = y.map((v, i) => v - hypFit[i]), dexRes = y.map((v, i) => v - dexFit[i]);
-        const curves = { hyp: new Float64Array(B * G), dexp: new Float64Array(B * G) };
+        const hypFit = t.map((s) => hyp.f(s)), dexFit = t.map((s) => dex.f(s)), pwFit = t.map((s) => pw.f(s));
+        const hypRes = y.map((v, i) => v - hypFit[i]), dexRes = y.map((v, i) => v - dexFit[i]), pwRes = y.map((v, i) => v - pwFit[i]);
+        const curves = { hyp: new Float64Array(B * G), dexp: new Float64Array(B * G), pw: new Float64Array(B * G) };
         const ts = new Float64Array(B);
         const yb = new Float64Array(y.length);
+        const RP = rng(seed + 2 + views.indexOf(view));
         for (let b = 0; b < B; b++) {
             const mp = drawMap();
             const shift = series.map((m, i) => (converted[i] ? value(m, mp) - y[i] : 0));
-            for (const [name, fit, fitted, res] of [['hyp', fitHyp, hypFit, hypRes], ['dexp', fitDexp, dexFit, dexRes]]) {
-                for (let i = 0; i < y.length; i++) yb[i] = fitted[i] + shift[i] + res[R.int(y.length)];
+            for (const [name, fit, fitted, res, Rs] of [['hyp', fitHyp, hypFit, hypRes, R], ['dexp', fitDexp, dexFit, dexRes, R],
+                                                        ['pw', (tt, yy) => fitPiecewise(tt, yy, K), pwFit, pwRes, RP]]) {
+                for (let i = 0; i < y.length; i++) yb[i] = fitted[i] + shift[i] + res[Rs.int(y.length)];
                 const f = fit(t, yb);
                 if (name === 'hyp') ts[b] = f.ts;
                 const row = curves[name];
@@ -289,7 +372,7 @@ export function fitRaw(series, calibration, { B = 2000, seed = 20261111, views =
         }
         ts.sort();
         const band = { t: grid };
-        for (const name of ['hyp', 'dexp']) {
+        for (const name of ['hyp', 'dexp', 'pw']) {
             const col = new Float64Array(B);
             band[name] = grid.map((_, g) => {
                 for (let b = 0; b < B; b++) col[b] = curves[name][b * G + g];
@@ -304,6 +387,7 @@ export function fitRaw(series, calibration, { B = 2000, seed = 20261111, views =
             hyperbolic: { a: hyp.a, alpha: hyp.alpha, ts: hyp.ts, sse: hyp.sse, low: quantile(ts, 0.025), high: quantile(ts, 0.975),
                           exponent: view === 'hours' ? hyp.alpha : hyp.alpha * map.b1 },
             doubleExponential: { d0: dex.d0, d1: dex.d1, c: dex.c, sse: dex.sse },
+            piecewise: { c1: pw.c1, c2: pw.c2, b: pw.b, sse: pw.sse },
         };
     }
     if (!asOf) return out;
@@ -356,12 +440,12 @@ export function fitHorizons(series, calibration, { B = 2000, seed = 20261111 } =
     const m = raw.map;
     const out = { map: { b0: r4(m.b0), b1: r4(m.b1), s: r4(m.s), n: m.n }, views: {} };
     for (const [view, v] of Object.entries(raw.views)) {
-        const h = v.hyperbolic, d = v.doubleExponential;
+        const h = v.hyperbolic, p = v.piecewise;
         out.views[view] = {
             points: v.points.map(([a, lo, hi, c]) => [r4(a), r4(lo), r4(hi), c]),
             hyperbolic: { a: r4(h.a), alpha: r4(h.alpha), ts: r4(h.ts), low: r4(h.low), high: r4(h.high), exponent: r4(h.exponent) },
-            doubleExponential: { d0: r4(d.d0), d1: r4(d.d1), c: r4(d.c) },
-            band: { t: v.band.t.map(r4), hyp: v.band.hyp.map((p) => p.map(r3)), dexp: v.band.dexp.map((p) => p.map(r3)) },
+            piecewise: { c1: r4(p.c1), c2: r4(p.c2), b: p.b.map(r4) },
+            band: { t: v.band.t.map(r4), hyp: v.band.hyp.map((q) => q.map(r3)), pw: v.band.pw.map((q) => q.map(r3)) },
         };
     }
     out.asOf = raw.asOf.map(([k, ts, lo, hi]) => [k, r4(ts), r4(lo), hi == null ? null : r4(hi)]);

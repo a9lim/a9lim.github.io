@@ -39,10 +39,11 @@ const Y = {
 };
 
 function curves(view) {
-    const { hyperbolic: h, doubleExponential: d } = HORIZON.views[view];
+    const { hyperbolic: h, piecewise: p } = HORIZON.views[view];
+    const [b0, b1, b2, b3] = p.b;
     return {
         hyp: (t) => (t < h.ts ? h.a - h.alpha * Math.log2(h.ts - t) : Infinity),
-        dexp: (t) => d.d0 + d.d1 * Math.exp(d.c * (t - T0)),
+        pw: (t) => b0 + b1 * (t - T0) + b2 * Math.max(t - p.c1, 0) + b3 * Math.max(t - p.c2, 0),
     };
 }
 
@@ -159,7 +160,7 @@ function bandAt(view, name, t) {
     return [at(0), at(1)];
 }
 
-// "hyperbolic AECI 193 (95%: 186–205)", "double exponential 1,924 h (95%: 980 h – 3,900 h)"
+// "hyperbolic AECI 193 (95%: 186–205)", "piecewise exponential 1,924 h (95%: 980 h – 3,900 h)"
 function fitReading(view, y, band) {
     const v = !Number.isFinite(y) ? '∞' : view === 'aeci' ? `AECI ${y.toFixed(0)}` : hours(2 ** y);
     if (!band || !Number.isFinite(band[0])) return v;
@@ -404,7 +405,7 @@ export function initHorizon() {
         singStrip(g, L, P, (l) => sing(l).low, (l) => sing(l).high, P.O((l) => l.x === 'lin'));
 
         // bands: 95% of the bootstrap curves; Infinity past a replicate's singularity
-        for (const name of ['dexp', 'hyp']) {
+        for (const name of ['pw', 'hyp']) {
             const lower = [], upper = [];
             for (const t of FIT_DATES) {
                 const x = P.X(t);
@@ -418,7 +419,7 @@ export function initHorizon() {
         }
 
         // curves
-        for (const [name, cls] of [['dexp', 'hz-dexp'], ['hyp', 'hz-hyp']]) {
+        for (const [name, cls] of [['pw', 'hz-pw'], ['hyp', 'hz-hyp']]) {
             const pts = FIT_DATES.map((t) => [P.X(t), P.Y((l) => S.get(l).fn[name](t))]).filter(finite);
             node('path', { class: cls, d: pathOf(pts) }, g);
         }
@@ -472,7 +473,7 @@ export function initHorizon() {
         const x = geo.xOf(t);
         node('line', { class: 'hz-cross', x1: x, x2: x, y1: geo.m.t, y2: geo.m.t + geo.ph }, layer);
         const parts = [month(t)];
-        for (const [name, cls, key] of [['hyp', 'hz-dot-hyp', 'keyHyperbolic'], ['dexp', 'hz-dot-dexp', 'keyDoubleExponential']]) {
+        for (const [name, cls, key] of [['hyp', 'hz-dot-hyp', 'keyHyperbolic'], ['pw', 'hz-dot-pw', 'keyPiecewise']]) {
             const y = geo.fn[name](t);
             if (Number.isFinite(y)) {
                 const py = geo.yOf(y);

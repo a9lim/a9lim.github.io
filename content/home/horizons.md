@@ -1,8 +1,8 @@
 ---
 heading: In the foothills of the singularity
-alt: Record 50% time horizons of AI models since 2019, with a hyperbolic and a double-exponential fit.
+alt: Record 50% time horizons of AI models since 2019, with a hyperbolic and a piecewise-exponential fit.
 keyHyperbolic: hyperbolic
-keyDoubleExponential: double exponential
+keyPiecewise: piecewise exponential
 keyReported: reported
 keyConverted: converted
 axisDate: date

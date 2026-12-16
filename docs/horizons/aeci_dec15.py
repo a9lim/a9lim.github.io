@@ -29,7 +29,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import series
 from series import day
-from fit import fit_horizons, fit_lin, fit_pw, fit_pw2, fit_dexp, fit_hyp, hyp, dexp, breaks, aicc, loo, drift, PW2_GRID
+from fit import fit_horizons, fit_lin, fit_pw, fit_pw2, fit_dexp, fit_hyp, hyp, dexp, pw, aicc, loo, drift
 
 FORMS = (fit_hyp, fit_dexp, fit_pw2)                     # a9's three
 CONTEXT = (fit_lin, fit_pw)
@@ -65,8 +65,7 @@ def simulate(f, t, n, rng):
 def sse_rows(name, t, Y):
     if name == 'hyperbolic': return hyp(t, Y)[3]
     if name == 'double exponential': return dexp(t, Y)[3]
-    g = np.arange(t.min() + 0.25, t.max() - 0.15 + 1e-9, PW2_GRID['step'])
-    return breaks(t, Y, 2, g, PW2_GRID['min_gap'], PW2_GRID['min_pts'])[0]
+    return pw(t, Y)[3]
 P = {'hyperbolic': 3, 'double exponential': 3, 'two slope changes': 6}
 
 def versus(t, y, Fd, a, b, n=400, seed=15):

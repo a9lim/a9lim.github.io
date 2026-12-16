@@ -66,6 +66,9 @@ histories fit this hyperbolically, 3% hold the date this still); two shifts
 survive both tests (14%, 50%) and are what the next few points have to
 decide against. From cuts before 2026 the hyperbola's date swings (2026.7
 to 2028.0); since November 2025 it has held between 2027.59 and 2027.99.
+So since 15 December the figure's second curve is that piecewise
+exponential, in place of the double exponential (a9's call): the strongest
+alternative without a singularity, not the weakest.
 
 ## Run it
 
@@ -96,7 +99,10 @@ numpy, scipy, pyyaml, matplotlib and Pillow (shared venv), and node for the site
 
 - **The fit** is `tools/horizon-fit.mjs` alone; its header describes it.
   `fit.py` calls it through `bridge.py` and `bridge.mjs` (one node process per
-  Python session, JSON lines, unrounded).
+  Python session, JSON lines, unrounded): the hyperbola, the double
+  exponential (fitted for the analysis, no longer drawn) and the piecewise
+  exponential (`fit.fit_pw2`, `fit.pw`). `fit.breaks` remains for studies
+  that search knots under other rules (one break; `regimes.py`'s variants).
 - **The figure's series** is the table in `content/home/horizons.md`, read by
   `series.models()` with the build's own reader. Each way of building it is a
   function in `series.py`: `v11` (v1.1 hours, METR's chart; the table from
@@ -236,7 +242,11 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   so intervals and AICc gaps are too confident. The points' own uncertainty
   is in the bars, not the fit's intervals (Model 4 240 h, 67 to 2,100).
 - The map is one straight line; its interval covers slope and level, not
-  shape. No curves with more than four parameters. A 50% horizon going to
+  shape. No curves with more than four parameters, except the piecewise
+  exponential (six counting its knots, which AICc charges for): its knots
+  land where outside evidence puts the two changes of pace, METR's spring
+  2024 drop and Anthropic's October 2025 slope change, and pinning the
+  second at October 2025 costs nothing (−0.18 AICc). A 50% horizon going to
   infinity is a statement about a benchmark statistic (Toby Ord, under the
   tweet); not examined here.
 
@@ -465,4 +475,15 @@ shifts can't be rejected yet, and they promise something different, no
 further acceleration after the last knot, so the next two or three frontier
 points decide between them and the hyperbola; pacing can make a short point
 mean either. The test isn't blind: the hyperbola was chosen on this record,
-and every 2026 target is one lab's index read through one map.
+and every 2026 target is one lab's index read through one map. The figure
+followed (a9's call): its second curve is now the piecewise exponential,
+fitted by `tools/horizon-fit.mjs` (it matches `fit.breaks` to 7e-12 in SSE,
+knots identical, on the series and 400 perturbed rows), with a bootstrap
+band that refits the knots on a stream of draws of its own, so the
+hyperbola's interval didn't move. Every knot pair within 2 AICc of the best
+puts the first between December 2023 and June 2024 and the second between
+November 2025 and January 2026, and the last doubling time at 1.9 to 2.0
+months; through mid-2027 its band sits where the double exponential's did
+(April 2027: 1,047 to 3,450 h against 791 to 3,673 h; the hyperbola 1,750
+to 49,393 h), so the swap changes the figure's account of 2024 to 2026 more
+than its forecast.

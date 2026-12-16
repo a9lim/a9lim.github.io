@@ -1211,13 +1211,13 @@ a.contact-social:hover { color: var(--accent); }
 .hz-cross { stroke: var(--border-strong); stroke-width: 1; }
 
 .hz-hyp,
-.hz-dexp { fill: none; stroke-width: 1.75; stroke-linecap: round; }
+.hz-pw { fill: none; stroke-width: 1.75; stroke-linecap: round; }
 .hz-hyp { stroke: var(--accent); }
-.hz-dexp { stroke: var(--ink-prussian); stroke-dasharray: 6 4; }
+.hz-pw { stroke: var(--ink-prussian); stroke-dasharray: 6 4; }
 
 .hz-sing-band { fill: var(--accent); fill-opacity: 0.05; }
 .hz-band-hyp { fill: var(--accent); fill-opacity: 0.11; }
-.hz-band-dexp { fill: var(--ink-prussian); fill-opacity: 0.11; }
+.hz-band-pw { fill: var(--ink-prussian); fill-opacity: 0.11; }
 .hz-bar { stroke: var(--text-muted); stroke-width: 1; }
 .hz-bar-conv { stroke-dasharray: 2 2; }
 
@@ -1225,7 +1225,7 @@ a.contact-social:hover { color: var(--accent); }
 .hz-pt-d { fill: var(--bg-canvas); stroke: var(--text); stroke-width: 1.4; }
 .hz-ring { fill: none; stroke: var(--text); stroke-width: 1; }
 .hz-dot-hyp { fill: var(--accent); }
-.hz-dot-dexp { fill: var(--ink-prussian); }
+.hz-dot-pw { fill: var(--ink-prussian); }
 
 .horizon-cap {
     margin-top: 14px;

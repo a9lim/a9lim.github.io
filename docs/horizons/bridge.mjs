@@ -5,12 +5,13 @@
 //   {"op": "fit", "series", "calibration", "B", "seed", "views", "asOf"}  -> fitRaw's result
 //   {"op": "hyp", "t", "Y", "maxGap"}                     -> a hyperbola per row of Y: {a, alpha, ts, sse}
 //   {"op": "dexp", "t", "Y"}                              -> a double exponential per row: {d0, d1, c, sse}
+//   {"op": "pw", "t", "Y"}                                -> a piecewise exponential per row: {c1, c2, b, sse}
 //
 // Non-finite numbers go out as the bare tokens Infinity, -Infinity and NaN, which Python's json reads.
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { fitDexp, fitHyp, fitRaw, readHorizons } from '../../tools/horizon-fit.mjs';
+import { fitDexp, fitHyp, fitPiecewise, fitRaw, knotPairs, readHorizons } from '../../tools/horizon-fit.mjs';
 
 const CONTENT = fileURLToPath(new URL('../../content/home/horizons.md', import.meta.url));
 const TOKEN = { inf: 'Infinity', '-inf': '-Infinity', nan: 'NaN' };
@@ -36,6 +37,7 @@ const OPS = {
     fit: (q) => fitRaw(q.series, q.calibration, { B: q.B, seed: q.seed, views: q.views, asOf: q.asOf }),
     hyp: (q) => rows(q.Y, (y) => fitHyp(q.t, y, q.maxGap ?? 60), ['a', 'alpha', 'ts', 'sse']),
     dexp: (q) => rows(q.Y, (y) => fitDexp(q.t, y), ['d0', 'd1', 'c', 'sse']),
+    pw: (q) => { const K = knotPairs(q.t); return rows(q.Y, (y) => fitPiecewise(q.t, y, K), ['c1', 'c2', 'b', 'sse']); },
 };
 
 const rl = createInterface({ input: process.stdin, terminal: false });
