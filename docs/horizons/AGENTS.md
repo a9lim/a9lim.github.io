@@ -6,7 +6,7 @@ singularity", `content/home/horizons.md`, fitted at build time by
 Todd's plot of log AI time horizon against log time left until a fitted
 singularity: a straight line, August 2027, exponent 5.6. It lived in another
 workspace as `reverse-log` until 2026-11-20; a pointer there leads here. Work
-of a9 and Claude, 11 November to 12 December 2026. Nothing here is staged or deployed;
+of a9 and Claude, 11 November to 15 December 2026. Nothing here is staged or deployed;
 `data/`, the plots and `result.json` are ignored, and all but `data/`
 regenerate from the scripts, which print every number.
 
@@ -32,12 +32,12 @@ still sliding. The November model lands nearer the hyperbola on both rulers,
 inside both bands. What's left is one slope: a doubling of measured horizon
 costs Claude 8.2 AECI points and OpenAI 5.5 on the pooled suite (OpenAI 5.4 on
 v1.1 too). At Claude's own slope the curves tie; at OpenAI's the hyperbola
-leads by 4.4 and the date holds still (2028.10). Since 4 December the figure
-runs on `v11_frontier` (a9's calls, over the pooled construction I
+leads by 4.4 and the date holds still (2028.10). From 4 December the figure
+ran on `v11_frontier` (a9's calls, over the pooled construction I
 recommended): v1.1 hours and the published AECI, the map through every model
 with both whatever its lab (15 pairs to 160.2, 5.12 points a doubling,
 scatter 0.46 doublings), and frontier models only, so neither view dips. Its
-date is 2027.83 (2027.50 to 2028.37), the hyperbola 6.9 AICc ahead, and the
+date was 2027.83 (2027.50 to 2028.37), the hyperbola 6.9 AICc ahead, and the
 date holds still (drift tau +0.16, −0.16 years since December 2025); the
 ruler at the top stays the open question. On the same index OpenAI's own
 record doesn't ask for a singularity, and one date for both labs fits worse
@@ -52,6 +52,20 @@ its a = 0 edge, all acceleration put down to feedback. On Claude's AECI alone
 that edge gives 2027.78 to 2027.89 but can't be told from the paper's other
 cases; the long record is what pins it, and on the pooled ruler it loosens
 to the paper's λ = 0.1 corner (2029 to 2031).
+
+Anthropic's 15 December post on scaling agents publishes that refit as
+numbers (`aeci_dec15.py`), and since then the figure runs on it
+(`v11_bridged`, a9's call): Claude's scores as published, and every other
+model's 4 December score carried onto the new fit by a bridge through the
+Claude models both fits score. The date stays 2027.83 (2027.54 to 2028.27),
++8.5. Of the three forms a9 asked about, the hyperbola fits best (Akaike
+weight 0.93; an exponential whose doubling time shifts twice 0.05, the
+double exponential 0.01) and forecasts best from every cut in 2026. The
+double exponential is the form the record rules out (1% of its simulated
+histories fit this hyperbolically, 3% hold the date this still); two shifts
+survive both tests (14%, 50%) and are what the next few points have to
+decide against. From cuts before 2026 the hyperbola's date swings (2026.7
+to 2028.0); since November 2025 it has held between 2027.59 and 2027.99.
 
 ## Run it
 
@@ -74,6 +88,7 @@ to the paper's λ = 0.1 corner (2029 to 2031).
     python aeci_dec4.py; python aeci_dec4_plot.py   # Anthropic's 4 December AECI against the figure, aeci-dec4.png
     python map_labs_plot.py  # the figure's map with and without OpenAI's pairs, map-labs.png
     python risk_dec11.py; python risk_dec11_plot.py   # the 11 December risk update and the RSI paper, risk-dec11.png
+    python aeci_dec15.py; python aeci_dec15_plot.py   # the 15 December AECI bridged; three forms, trimmed fits, aeci-dec15.png
 
 numpy, scipy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
 
@@ -89,13 +104,15 @@ numpy, scipy, pyyaml, matplotlib and Pillow (shared venv), and node for the site
   on), `v11_dec4` (the same with the 4 December AECI; the table on the
   morning of 4 December), `pooled_dec4` (METR's pooled suite, the 4 December
   AECI, Claude's own map), `v11_frontier` (v1.1 hours, the 4 December AECI,
-  the map through every pair, frontier models only; the table since
-  4 December). `from_sources` names
+  the map through every pair, frontier models only; the table from 4 to
+  15 December), `v11_bridged` (the same on the 15 December AECI, other
+  labs bridged from 4 December through `series.BRIDGE`; the table since
+  15 December). `from_sources` names
   the one the table is built by; `python series.py` checks the table against
   it, and `series.table(build)` prints any of them as the content file's
   lines. A check, not a second source.
-- **Model names** are `series.REGISTRY` (a column per source, the 4 December
-  labels included); `series.PAIRINGS` says what each
+- **Model names** are `series.REGISTRY` (a column per source, the 4 and
+  15 December labels included); `series.PAIRINGS` says what each
   internal checkpoint is, with a status (stated, supported, speculative) and
   its evidence; `series.PUBLIC` holds the 14 released Claude models;
   `series.CARD` Fable 5.2's card values.
@@ -142,8 +159,9 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
 - `anthropic-2026-12-11/` (retrieved 2026-12-12; plain curl works): the AI
   R&D Risk Update, `https://www.anthropic.com/dec-2026-aird-risk-update`
   (it resolves to a PDF on assets.claude.com), with `figure-2.1.1.A.png`, its
-  AECI chart, extracted from page 8. That refit is published only as the
-  raster; `risk_dec11.py` reads it (to about 0.1 points and a day). The
+  AECI chart, extracted from page 8. That refit was published only as the
+  raster until 15 December; `risk_dec11.py` reads it (to about 0.1 points
+  and a day). The
   alignment update, `https://www.anthropic.com/dec-2026-alignment-risk-update`;
   the overview, `https://www.anthropic.com/news/risk-report-updates`; and the
   working paper, Jones, Hermle, Jones, Korinek, Tonetti and McCrory,
@@ -151,6 +169,13 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   `https://www.anthropic.com/research/working-papers/2026-04`, with its
   summary, `https://www.anthropic.com/research/acceleration-in-ai-capabilities`.
   The paper's data are the 4 December scores (its Figure 1 note).
+- `anthropic-2026-12-15/`: "Evidence from scaling agents at Anthropic",
+  `https://www.anthropic.com/institute/scaling-agents` (plain curl works):
+  `aeci.csv` (`series.DEC15`), Figure 1's second panel, cut from chunk `7a`
+  of the page's flight data (`flight.txt`; the chart object's data field is
+  a reference to it). The 11 December refit to 0.1: 21 Claude models from
+  2024, released and internal, at internal release; no other lab, no
+  intervals. Its x is a decimal year as on 4 December.
 - The tweet, `https://x.com/ben_j_todd/status/2119787039210049930`, and
   Nikola Jurkovic's map, `TH = 3.46 h * exp(0.148 * (AECI - 150))`,
   `https://x.com/nikolaj2030/status/2118777653981507716`.
@@ -169,9 +194,13 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   it, and of two on one day only the better by horizon counts.
 - Take every AECI from one fit. METR's chart (21 points), the card (6
   November), Anthropic's 4 December chart and the 11 December risk update
-  are four refits, and each widens the top; replace a whole column, never
-  splice. The 11 December one scores no OpenAI model, so moving to it would
-  leave the map's seven OpenAI pairs on another fit.
+  (published as numbers on 15 December) are four refits, and each widens the
+  top; replace a whole column, never splice. Where the newest fit doesn't
+  score a model, carry its last score across by a bridge: the line between
+  the two fits through the models both score, over the range of the models
+  it carries (a9, 15 December; `series.BRIDGE`, eight Claude models up to
+  157.6 for OpenAI's pairs up to 160.2, scatter 0.22). A splice would put
+  the date at 2027.86, the bridge 2027.83.
 - The map goes through every model with both a v1.1 horizon and an AECI,
   whatever its lab (a9, 4 December); those off the frontier sit in the
   calibration table. Anthropic's GPT-4 is the June 2023 snapshot and its Opus
@@ -180,9 +209,9 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   `series.PAIRINGS`. Pre-release snapshots (Model 3) stay out of
   `series.PUBLIC`, or a pairing compares two snapshots.
 - A map extrapolates only as far as its calibration reaches: v1.1's stops at
-  160.2 on the 4 December fit with every lab's pairs (157.6 with Claude's;
-  162 on METR's chart), the pooled suite's at
-  177.4. A map calibrated near the top absorbs a rescaling of the top; one
+  163.7 on the bridged 15 December scores (the early Mythos Preview; 160.2
+  on the 4 December fit with every lab's pairs, 157.6 with Claude's; 162 on
+  METR's chart), the pooled suite's at 177.4. A map calibrated near the top absorbs a rescaling of the top; one
   calibrated below it carries the rescaling into hours.
 
 ## What would settle it, and limits
@@ -197,8 +226,13 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
 - On the pooled ruler every curve reaches 200 h, the suite's longest
   threshold, in the first half of 2027, so the suite probably runs out before
   it separates them.
-- The bootstrap treats the 25 residuals as exchangeable; record holders are
-  selected and the seven converted points share one lab and one conversion,
+- On the bridged series the forms part fast: fitted to everything, the
+  hyperbola is at AECI 198.0 in mid-February 2027 and 206.4 in April, two
+  shifts at 192.6 and 196.8, the double exponential at 190.9 and 195.3. A
+  point short of the hyperbola won't settle it while pacing holds (the risk
+  update's study below).
+- The bootstrap treats the 24 residuals as exchangeable; record holders are
+  selected and the nine converted points share one lab and one conversion,
   so intervals and AICc gaps are too confident. The points' own uncertainty
   is in the bars, not the fit's intervals (Model 4 240 h, 67 to 2,100).
 - The map is one straight line; its interval covers slope and level, not
@@ -393,3 +427,42 @@ finite-time singularity while growth still accelerates, and a 1 to 3-month
 wait delays AECI 300 by 3 to 9 months; so a next frontier point short of the
 hyperbola (about 199 in mid-February, 207 in April) won't tell a step change
 from pacing.
+
+**Anthropic's 15 December AECI, bridged; three forms and trimmed fits**
+(`aeci_dec15.py`, `aeci-dec15.png`; a9's questions, 15 December). "Evidence
+from scaling agents at Anthropic" (Figure 1) carries the 11 December refit
+as chart data: 21 Claude models to 0.1, within 0.16 (mean +0.05) and two
+days of the raster's reading. It dates the July internal model (Model 2
+early, 171.3) apart from Fable 5.1, so `series.PAIRINGS` no longer guesses
+that Model 2 Early is Fable 5.1. It scores no other lab. The bridge (a9's
+choice over splicing the 4 December values; the date can't tell them apart,
+2027.83 bridged against 2027.86 spliced) is 15 Dec = 0.9814 × 4 Dec + 2.38
+through the eight Claude models both fits score up to 157.6 (scatter 0.22),
+and moves OpenAI's pairs down 0.0 to 0.6. The early Mythos Preview, now a
+pair at 163.7, the first above the old ceiling, lands on the map fitted
+without it (1,075 min against 1,045 measured). Fit: 2027.83 (2027.54 to
+2028.27), +8.5, 5.05 points a doubling through 16 pairs; the November model
+426 h. On the whole record (hours view; the AECI view agrees): the
+hyperbola leads; two shifts of the doubling time are +5.8 AICc behind (8.6
+months to March 2024, 3.5 to December 2025, 2.0 since; in AECI 7.2, 17.2
+and 32.4 points a year, the last the update's own 32.6); the double
+exponential +8.5. Akaike weights 0.93, 0.05, 0.01; leave-one-out 0.44,
+0.56, 0.56 doublings. Histories simulated from the double exponential reach
+its gap 1% of the time and hold the hyperbola's date as still as the record
+(tau +0.10) 3% (its move since December 2025, −0.17 years, 1%); from two
+shifts 14%, 50% and 28%. Cut after each point from o1 on and refitted, the
+hyperbola forecasts best from every 2026 cut at every reach (rms 0.36, 0.42
+and 0.44 doublings within 3 months, 6 months and to the end, against 0.61
+to 1.25; best at 8 of 10 cuts within six months, 10 of 10 in the AECI
+view), and without bias (−0.12), while the other two ran low (+0.06 to
++0.83). From cuts before 2026 its date swings (2028.00 at o1, 2026.69 at
+o3, 2027.02 at GPT-5), and over every later point it is the worst of the
+three (3.07 doublings, five more forecasts past its own date); the double
+exponential is steadier there (1.59) and one shift better still (1.17).
+Since November 2025 the date has held between 2027.59 and 2027.99. Reading
+(synthesis): the double exponential is the form the record can reject. Two
+shifts can't be rejected yet, and they promise something different, no
+further acceleration after the last knot, so the next two or three frontier
+points decide between them and the hyperbola; pacing can make a short point
+mean either. The test isn't blind: the hyperbola was chosen on this record,
+and every 2026 target is one lab's index read through one map.

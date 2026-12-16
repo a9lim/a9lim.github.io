@@ -198,7 +198,7 @@ def rolling(label, t, y, eras, kmin=8, ahead=0.5, fitters=FITS):
     return dict(one=one, half=half)
 
 # ---------- does the date hold still? Under a hyperbola the fitted date stays put as data arrives; without a singularity it slides later
-def drift(t, y, kmin=10, since=2025.95, n=1500):
+def drift(t, y, kmin=10, since=2025.95, n=1500, fitters=None):
     """Kendall's tau between origin and fitted date over every origin from kmin, and how far the date moved from the
     fit on data to `since` to the fit on everything; each with the share of simulated histories at or below it."""
     ks = np.arange(kmin, len(t) + 1); x = t[ks - 1]; i, j = np.triu_indices(len(ks), 1); k0 = list(ks).index(int((t <= since).sum()))
@@ -206,7 +206,7 @@ def drift(t, y, kmin=10, since=2025.95, n=1500):
         D = np.stack([hyp(t[:k], Y[:, :k])[2] for k in ks], 1)
         return np.sign((x[j] - x[i]) * (D[:, j] - D[:, i])).mean(1), D[:, -1] - D[:, k0]
     obs = [float(v[0]) for v in stat(y[None])]; rng = np.random.default_rng(4); out = {}
-    for fitter in (fit_dexp, fit_pw, fit_hyp):
+    for fitter in fitters or (fit_dexp, fit_pw, fit_hyp):
         g = fitter(t, y); sd = np.sqrt(g['sse'] / (len(t) - g['p']))
         sim = stat(np.maximum.accumulate(g['pred'](t) + rng.normal(0, sd, (n, len(t))), axis=1))
         out[g['name']] = [(float(np.median(v)), float(np.mean(v <= o))) for v, o in zip(sim, obs)]

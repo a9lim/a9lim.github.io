@@ -9,8 +9,8 @@ import os, sys
 import numpy as np
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
-from series import models, DEC4, FIG_DEC
-S, C = models(); pairs = [m for m in [*S, *C] if m['th'] and m['aeci']]
+from series import v11_frontier, DEC4, FIG_DEC
+S, C = v11_frontier(); pairs = [m for m in [*S, *C] if m['th'] and m['aeci']]
 for m in pairs: m['lab'] = 'OpenAI' if DEC4[FIG_DEC[m['name']]][0] == 'oai' else 'Anthropic'
 def line(P):
     b1, b0 = np.polyfit([m['aeci'][0] - 150 for m in P], [m['th'][0] for m in P], 1); return b0, b1

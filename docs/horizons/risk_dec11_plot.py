@@ -25,7 +25,7 @@ plt.rcParams.update({'font.family': 'serif', 'font.size': 9, 'axes.edgecolor': I
 fig, (axA, axB, axC) = plt.subplots(1, 3, figsize=(19.5, 5.4), gridspec_kw=dict(width_ratios=(1.25, 0.9, 1.1)))
 TODAY = series.yr('2026-12-11')
 
-rec, cal = series.models()
+rec, cal = series.v11_frontier()          # the table of 4 to 15 December
 live = Q.views(rec, cal)
 *_, (_, rec3, cal3) = Q.variants()
 new = Q.views(rec3, cal3)

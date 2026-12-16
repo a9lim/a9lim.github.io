@@ -126,14 +126,14 @@ def rescored(rows):
     return rows
 
 def variants():
-    rec, cal = series.models()
+    rec, cal = series.v11_frontier()          # the table of 4 to 15 December
     rec1, cal1 = rescored(rec), rescored(cal)
     rec2 = sorted([m for m in rec1 if m['name'] != 'Claude Opus 5']
                   + [series.row(k, NEW[k][0], aeci=(NEW[k][1], None, None)) for k in ('Model 2 early', 'Model 6')], key=lambda m: m['t'])
     rec3 = copy.deepcopy(rec2)
     for m in rec3:
         if m['name'] == 'Mythos Preview (early)': m['aeci'] = (NEW['Mythos Preview early'][1], None, None)
-    return [('the live table (4 December AECI)', rec, cal), ('the same rows, 11 December AECI', rec1, cal1),
+    return [('the table of 4 to 15 December (4 December AECI)', rec, cal), ('the same rows, 11 December AECI', rec1, cal1),
             ('+ Model 2 early and Model 6, Opus 5 off', rec2, cal1), ('+ the early Mythos Preview as a pair', rec3, cal1)]
 
 # ---------- 4, 5. equation (10)
@@ -216,7 +216,7 @@ if __name__ == '__main__':
             f = fit10(t, y, a)
             print(f"     {name:9s} a {f['a']:5.2f}  b {f['b']:+.4f}  RMSE {f['rmse']:.2f}  infinity {yr_(f['ts'])}  "
                   f"AECI 254 {yr_(reaches(f['q'], 254))}  300 {yr_(reaches(f['q'], 300))}")
-    rec, cal = series.models(); v = views(rec, cal, B=200); h = v['aeci']; al, ts, A = h['alpha'], h['ts'], h['a']
+    rec, cal = series.v11_frontier(); v = views(rec, cal, B=200); h = v['aeci']; al, ts, A = h['alpha'], h['ts'], h['a']
     f = lambda s: A - al * math.log2(ts - s)
     print(f"   the figure's AECI view: alpha {al:.1f} points per halving of the time left, so (10) at a = 0 with "
           f"b = ln 2 / alpha = {math.log(2) / al:.4f}; infinity {ts:.2f}")
