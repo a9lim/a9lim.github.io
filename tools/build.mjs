@@ -607,7 +607,7 @@ const IND = '                '; // base indent inside home cards (4 levels)
 // piecewise: y = b[0] + b[1]·(t − 2019) + b[2]·(t − c1)+ + b[3]·(t − c2)+.
 // Each view's points are [value, low, high, converted] in that view's units;
 // asOf rows are [index of the latest model, fitted singularity, low, high]
-// for the hours-view hyperbola refit as of each release; a null high has no
+// for the AECI-view hyperbola refit as of each release; a null high has no
 // top. copy is the figure's text, from the card's frontmatter. See
 // tools/horizon-fit.mjs for the fits and the bands.
 export const HORIZON = {

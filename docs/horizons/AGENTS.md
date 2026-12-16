@@ -103,6 +103,11 @@ numpy, scipy, pyyaml, matplotlib and Pillow (shared venv), and node for the site
   exponential (fitted for the analysis, no longer drawn) and the piecewise
   exponential (`fit.fit_pw2`, `fit.pw`). `fit.breaks` remains for studies
   that search knots under other rules (one break; `regimes.py`'s variants).
+  The refit chart under the figure (the singularity as of each release) runs
+  in the AECI view since 15 December (a9's call), with today's scores and a
+  map held to the pairs released by then; it starts at GPT-4o, since the
+  horizon-only models before it need a map from three pairs. From o1 on it
+  stays within 0.3 years of the hours-view refits it replaced.
 - **The figure's series** is the table in `content/home/horizons.md`, read by
   `series.models()` with the build's own reader. Each way of building it is a
   function in `series.py`: `v11` (v1.1 hours, METR's chart; the table from

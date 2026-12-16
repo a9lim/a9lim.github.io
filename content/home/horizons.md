@@ -10,7 +10,7 @@ axisLeft: time before the singularity
 axisAeci: AECI
 axisHorizon: 50% time horizon
 axisToGo: time left
-refitAlt: The hyperbola refit as of each model release, and the singularity each refit puts.
+refitAlt: The hyperbola refit to AECI as of each model release, and the singularity each refit puts.
 today: today
 singularity: fitted singularity
 caption: fitted singularity {date} (95%: {low} – {high})

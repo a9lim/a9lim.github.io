@@ -556,7 +556,7 @@ function watch(fig, relabel, resize) {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(relabel);
 }
 
-// The hours-view hyperbola refit with only the models released by each date
+// The AECI-view hyperbola refit with only the models released by each date
 // (tools/horizon-fit.mjs): one step per release, held until the next. y is
 // the singularity a refit puts, or the time it then left until it; that
 // shrinks as the date nears the refit's singularity, so in time left each
@@ -603,7 +603,7 @@ function initRefits(now) {
     if (!fig || !cap || !AS_OF.length) return;
 
     const state = { zoom: 'far', y: 'left', focus: -1 };
-    const fit = HORIZON.views.hours.hyperbolic; // today's fit, for the marks
+    const fit = HORIZON.views.aeci.hyperbolic; // today's fit, for the marks
     const Z = zooms();
     const date = { of: (t) => t, inv: (v) => v };
     // dates for each refit's step, denser where the last dives

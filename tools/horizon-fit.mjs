@@ -33,15 +33,20 @@
 // 5. Point intervals: native ones are METR's; converted ones come from
 //    Monte Carlo over the source interval, the map's parameters, and the
 //    map's residual scatter.
-// 6. The singularity as of each release: the hyperbola refit in the hours
+// 6. The singularity as of each release: the hyperbola refit in the AECI
 //    view with only the models, and the map pairs, released by then, each
-//    with its own bootstrap. Until AECI-only models arrive (April 2026) the
-//    hours view needs no map, so this runs back to the fifth model, the
-//    first that leaves the bootstrap two residuals to work with (with one,
-//    it reports a tight interval around a meaningless fit). A release whose
-//    converted models would need a map from fewer than three pairs released
-//    by then gets no refit. Its profile runs to 1,000 years; an interval that
-//    reaches that far has no top, and its high is null.
+//    with its own bootstrap. The scores are today's (no earlier AECI exists
+//    for most of these models); only the map is held to its date. It starts
+//    no earlier than the fifth model, the first that leaves the bootstrap two
+//    residuals to work with (with one, it reports a tight interval around a
+//    meaningless fit), and a release whose converted models would need a map
+//    from fewer than three pairs released by then gets no refit: in the AECI
+//    view the horizon-only models of 2019 to 2023 need the map, so the steps
+//    begin at GPT-4o, the first release with three pairs behind it. Its
+//    profile runs to 1,000 years; an interval that reaches that far has no
+//    top, and its high is null. (Until 15 December 2026 this ran in the hours
+//    view, which needs no map before the AECI-only models of April 2026 and
+//    so began at GPT-4 Turbo; the two agree within 0.3 years from o1 on.)
 //
 // fitRaw returns every number unrounded; fitHorizons rounds it for the site,
 // and throws unless the series is frontier models only: each beats every
@@ -298,6 +303,8 @@ export function readHorizons(body, rel) {
 }
 
 // ---------------------------------------------------------------- 1–6. the fit
+const AS_OF_VIEW = 'aeci'; // the view the refits as of each release are fitted in
+
 /**
  * Every number unrounded. The analysis passes views: ['hours'] and asOf: false
  * when it needs only the main fit; a series with no converted models in the
@@ -390,33 +397,36 @@ export function fitRaw(series, calibration, { B = 2000, seed = 20261111, views =
             piecewise: { c1: pw.c1, c2: pw.c2, b: pw.b, sse: pw.sse },
         };
     }
-    if (!asOf) return out;
+    if (!asOf || !out.views[AS_OF_VIEW]) return out;
 
-    // 6. the singularity as of each release, on a stream of its own so the
-    //    fits above don't move; the refit with every model is the full fit,
-    //    so it reports the full fit's numbers
-    const RA = rng(seed + 1);
+    // 6. the singularity as of each release, in the AECI view (so the models
+    //    the map converts are the horizon-only ones, which the map has to
+    //    reach back to), on a stream of its own so the fits above don't move.
+    //    Each refit takes the scores as they stand now and a map fitted only
+    //    on the pairs released by then; the refit with every model is the
+    //    full fit, so it reports the full fit's numbers
+    const RA = rng(seed + 1), V = VIEWS[AS_OF_VIEW];
     out.asOf = [];
     for (let k = 5; k <= series.length; k++) {
         const S = series.slice(0, k), asof = S[k - 1].t;
         if (k < series.length && series[k].t === asof) continue; // same-day releases enter together
         if (k === series.length) {
-            const h = out.views.hours.hyperbolic;
+            const h = out.views[AS_OF_VIEW].hyperbolic;
             out.asOf.push([k - 1, h.ts, h.low, h.high]);
             continue;
         }
-        const converted = S.map((m) => !m.th);
+        const converted = S.map((m) => (AS_OF_VIEW === 'hours' ? !m.th : !m.aeci));
         const P = pairs.filter((m) => m.t <= asof);
         if (converted.some(Boolean) && P.length < 3) continue; // no map yet for the converted models: no refit
         const MK = converted.some(Boolean) ? fitMap(P, RA) : null;
         const tk = S.map((m) => m.t);
-        const y = S.map((m) => VIEWS.hours(m, MK && MK.map));
+        const y = S.map((m) => V(m, MK && MK.map));
         const hyp = fitHyp(tk, y, 1000);
         const fitted = tk.map((s) => hyp.f(s)), res = y.map((v, i) => v - fitted[i]);
         const ts = new Float64Array(B), yb = new Float64Array(k);
         for (let b = 0; b < B; b++) {
             const mp = MK && MK.drawMap();
-            for (let i = 0; i < k; i++) yb[i] = fitted[i] + (converted[i] ? VIEWS.hours(S[i], mp) - y[i] : 0) + res[RA.int(k)];
+            for (let i = 0; i < k; i++) yb[i] = fitted[i] + (converted[i] ? V(S[i], mp) - y[i] : 0) + res[RA.int(k)];
             ts[b] = fitHyp(tk, yb, 1000).ts;
         }
         ts.sort();
