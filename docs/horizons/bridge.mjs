@@ -31,8 +31,8 @@ const OPS = {
     read: () => {
         const text = readFileSync(CONTENT, 'utf8');
         const body = text.replace(/^---\n[\s\S]*?\n---\n/, '');
-        const { series, calibration } = readHorizons(body, 'content/home/horizons.md');
-        return { series, calibration };
+        const { rows } = readHorizons(body, 'content/home/horizons.md');
+        return { rows };
     },
     fit: (q) => fitRaw(q.series, q.calibration, { B: q.B, seed: q.seed, views: q.views, asOf: q.asOf }),
     hyp: (q) => rows(q.Y, (y) => fitHyp(q.t, y, q.maxGap ?? 60), ['a', 'alpha', 'ts', 'sse']),

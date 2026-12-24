@@ -92,6 +92,7 @@ alternative without a singularity, not the weakest.
     python map_labs_plot.py  # the figure's map with and without OpenAI's pairs, map-labs.png
     python risk_dec11.py; python risk_dec11_plot.py   # the 11 December risk update and the RSI paper, risk-dec11.png
     python aeci_dec15.py; python aeci_dec15_plot.py   # the 15 December AECI bridged; three forms, trimmed fits, aeci-dec15.png
+    python oeci_dec23.py; python oeci_dec23_plot.py   # OpenAI's 23 Dec OECI v1.3.1 vs AECI, METR & Epoch ECI, oeci-dec23-*.png
 
 numpy, scipy, pyyaml, matplotlib and Pillow (shared venv), and node for the site's fit.
 
@@ -146,8 +147,20 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   `epoch-2026-11-19/model_pages.json`: the props in Epoch's model pages for
   GPT-6.2 Astra, Fable 5.2 and GPT-6 Astra.
 - `openai-2026-11-18/`: the Vega-Lite datasets in
-  `https://openai.com/index/research-acceleration-jagged-frontier/`.
-  openai.com refuses scripted fetches (403); read in the browser pane.
+  `https://openai.com/index/research-acceleration-jagged-frontier/` (original
+  18 November OECI v1.1). openai.com refuses scripted fetches (403); read in
+  the browser pane.
+- `openai-2026-12-23/`: the 23 December 2026 interim update to the same post
+  (OECI v1.3.1, `series.OECI_DEC23`): 41 plotted model configurations (20
+  public OpenAI releases and 7 internal OpenAI models, Altair through Gacrux,
+  at internal deployment or first recorded evaluation; Anthropic models at
+  internal release from Anthropic's Fig. 2 except Opus 5.6 at public release;
+  Gemini at public release) and 179 benchmark versions (`oeci_benchmarks.csv`),
+  refitted with one effort setting per model across benchmarks.
+- `epoch-2026-12-24/`: fresh `https://epoch.ai/data/benchmark_data.zip`
+  snapshot (24 December 2026, through GPT-Ada 177.25 and Claude Opus 5.6
+  174.70); used by `oeci_dec23.py` while earlier studies keep
+  `epoch-2026-11-12/`.
 - `metr-2026-11-20/json/`: each figure's "Data" link in
   `https://metr.org/blog/2026-11-20-q4-2026-capability-update/` (plain curl
   works): `cad6b5d98261f80c` the pooled suite (Fig. 10), `8835b7b420aed38c`
@@ -492,3 +505,38 @@ months; through mid-2027 its band sits where the double exponential's did
 (April 2027: 1,047 to 3,450 h against 791 to 3,673 h; the hyperbola 1,750
 to 49,393 h), so the swap changes the figure's account of 2024 to 2026 more
 than its forecast.
+
+**OpenAI's 23 December OECI v1.3.1** (`oeci_dec23.py`, `oeci-dec23-native.png`,
+`oeci-dec23-fits.png`; neon, 24 December). The interim update refits OECI with
+179 benchmark versions and one effort setting per model (+0.99 ± 0.55 over
+v1.1 on 27 shared models, slope 1.022), adds o1, o3, seven internal OpenAI
+checkpoints (Altair through Gacrux), GPT-Ada (176.9, internal 22 Nov / public
+21 Dec), GPT-6.3 Astra (174.6), Gemini 4 Carbon/Neon and Claude Opus 5.6
+(176.1), and switches OpenAI models to internal dates (median 13 days before
+public release; 29 days for GPT-Ada). On OECI alone, OpenAI's frontier rises
++9.4 in 2025 (o1 145.2 to GPT-5.2 154.6) and +22.3 in 2026 to GPT-Ada
+(25.0/yr internal, 23.0/yr public); one slope change leads cleanly (weight
+0.81, Feb 2026 break: 9.2 to 26.5 pts/yr, 2.87x; hyperbola +5.8 behind at
+2027.35, 95% 2027.11 to 2027.84). Unlike Dec 4, OpenAI's OECI and Claude's
+Dec 15 AECI (2027.89) now fit one shared singularity date (2027.73, dAICc
++0.10; −0.56 on the same Dec 2024+ window), with OpenAI's break ~4 months
+later than Anthropic's (Oct 2025). Against the 24 December Epoch ECI snapshot,
+OECI and AECI show mirror-image kinks at ECI 155 (GPT-5.2): AECI tracks ECI
+below 155 (1.08) and stretches above it (1.48, 1.37x; 1.80x on MCI), whereas
+OECI compresses below 155 (0.68 on OpenAI: o1 is +4.2 above ECI, o3 +2.8,
+GPT-5 +2.6) and tracks ECI 1:1 above 155 (1.00: GPT-5.2 154.6 to GPT-Ada
+176.9 vs ECI 154.4 to 177.25). On METR, that o1 compression pulls OECI's
+apparent slope down (3.74 ppd on v1.1, 4.29 on Pooled); excluding o1 puts
+OECI at 4.74 ppd on both v1.1 and Pooled (sd 0.15 doublings), matching Epoch
+ECI's 2026 slope (4.82) and leaving both at 3.15–3.18 ppd on TH2 Verifiable
+(against AECI's 4.59–4.88). Spliced onto METR v1.1, OECI matches v11_bridged
+only when o1 compresses the map (2027.88, +8.7); without o1, GPT-Ada falls
+from 319 h to 122 h and the hyperbola loses (2028.54, −2.6, tau +0.66).
+Spliced onto METR Pooled (excl. o1), OECI puts GPT-Ada at 112 h (vs 103 h on
+Epoch ECI, 84 h for Model 7 on AECI) and gives 2028.34 (+6.0 vs dexp, tau
++0.01); dropping the 7 internal checkpoints moves it to 2028.61 (+3.2, tau
++0.44), and switching to public release dates moves it to 2028.85 (+1.9, tau
++0.58, move +0.98 yr), matching Pooled + Epoch ECI without Pro tiers (2028.88,
++0.8, tau +0.51; with Pro tiers 2028.99, −3.1, tau +0.59). On TH2 Verifiable,
+all three rulers converge on ~1.5–1.9-month 2026 doublings and 2028.55–2028.88
+hyperbolas (+1.7 to +2.8 over dexp).

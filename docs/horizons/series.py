@@ -134,6 +134,22 @@ def _dec15():
     return out
 DEC15 = _dec15()                        # label -> (series, decimal year, AECI)
 
+# ---- OpenAI's OECI, 23 December 2026 (OECI v1.3.1): the interim update to "Research acceleration: The jagged
+# frontier", https://openai.com/index/research-acceleration-jagged-frontier/, extracted from the Vega-Lite chart
+# (data/openai-2026-12-23/oeci.csv; 179 benchmarks in oeci_benchmarks.csv). 41 plotted model configurations: 20 public
+# OpenAI releases and 7 internal OpenAI models (Altair..Gacrux), dated at internal deployment or first recorded
+# evaluation, plus successive highs for Anthropic (internal deployment dates from Anthropic's Fig. 2, except Opus 5.6
+# at public release) and Google DeepMind (public release). Single effort setting per model across benchmarks.
+def _oeci_dec23():
+    out = {}
+    for r in csv.DictReader(open(D + os.path.join('openai-2026-12-23', 'oeci.csv'))):
+        out[r['model']] = dict(provider=r['provider'], series=r['series'], date_basis=r['date_basis'],
+                               date=r['date'], t=yr(r['date']), v=float(r['oeci']),
+                               lo=float(r['low90']), hi=float(r['high90']),
+                               internal=r['series'] == 'OpenAI internal models')
+    return out
+OECI_DEC23 = _oeci_dec23()              # model -> dict(provider, series, date_basis, date, t, v, lo, hi, internal)
+
 # ---- the record series, as a9l.im's figure carries it (a9lim.github.io content/home/horizons.md)
 # AECI 95% intervals: the whiskers on METR's chart (bootstrap over benchmarks), as aeci_whiskers.py reads them.
 # 3.5 Sonnet is the scale's anchor and has none.
@@ -159,63 +175,87 @@ CARD = {   # name in the card: (AECI, global low, global high, local low, local 
 
 # ---- one registry of names. A row per model the analyses name, in the spelling of each source:
 #   the figure's (and this check's) name | METR v1.1 key | METR's 20 November name | Epoch's name | AECI chart label |
-#   Anthropic's 4 December label | Anthropic's 15 December label. The 4 December GPT-4 is the June 2023 snapshot, not v1.1's March one, and its Opus 4.1 runs without
+#   Anthropic's 4 December label | Anthropic's 15 December label | OpenAI's 23 December OECI v1.3.1 label.
+#   The 4 December GPT-4 is the June 2023 snapshot, not v1.1's March one, and its Opus 4.1 runs without
 #   thinking; neither is paired with a v1.1 run, so each has a row of its own.
 REGISTRY = [
-    ('Claude 2', None, None, None, None, 'Claude 2', None),
-    ('GPT-2', 'gpt2', None, None, None, None, None),
-    ('davinci-002', 'davinci_002', None, None, None, None, None),
-    ('GPT-3.5 Turbo Instruct', 'gpt_3_5_turbo_instruct', None, None, None, None, None),
-    ('GPT-4', 'gpt_4', 'GPT-4 0314', 'GPT-4 (Mar 2023)', None, None, None),
-    ('GPT-4 (Jun 2023)', None, None, None, None, 'GPT-4', None),
-    ('GPT-4 Turbo', 'gpt_4_1106_inspect', 'GPT-4 1106', 'GPT-4 Turbo (Nov 2023)', None, 'GPT-4 Turbo', None),
-    ('Claude 3 Opus', 'claude_3_opus_inspect', 'Claude 3 Opus', 'Claude 3 Opus', '3 Opus', 'Claude 3 Opus', 'Claude 3 Opus'),
-    ('GPT-4 Turbo (Apr 2024)', 'gpt_4_turbo_inspect', 'GPT-4 Turbo', 'GPT-4 Turbo (Apr 2024)', None, None, None),
-    ('GPT-4o', 'gpt_4o_inspect', 'GPT-4o', 'GPT-4o (May 2024)', None, 'GPT-4o', None),
-    ('Claude 3.5 Sonnet', 'claude_3_5_sonnet_20240620_inspect', 'Claude 3.5 Sonnet (Old)', 'Claude 3.5 Sonnet', '3.5 Sonnet', '3.5 Sonnet', 'Claude 3.5 Sonnet'),
-    ('o1-preview', 'o1_preview', 'o1-preview', 'o1-preview', None, 'o1-preview', None),
-    ('Claude 3.5 Sonnet (Oct 2024)', 'claude_3_5_sonnet_20241022_inspect', 'Claude 3.5 Sonnet (New)', 'Claude 3.5 Sonnet (October 2024)', '3.5 Sonnet New', '3.6 Sonnet', 'Claude 3.5 Sonnet (new)'),
-    ('o1', 'o1_inspect', 'o1', 'o1', None, 'o1', None),
-    ('Claude 3.7 Sonnet', 'claude_3_7_sonnet_inspect', 'Claude 3.7 Sonnet', 'Claude 3.7 Sonnet', '3.7 Sonnet', '3.7 Sonnet', 'Claude 3.7 Sonnet'),
-    ('o3', 'o3_inspect', 'o3', 'o3', None, 'o3', None),
-    ('Claude Opus 4', 'claude_4_opus_inspect', 'Claude Opus 4', 'Claude Opus 4', 'Opus 4', 'Opus 4', 'Claude Opus 4'),
-    ('Claude Opus 4.1', 'claude_4_1_opus_inspect', 'Claude Opus 4.1', 'Claude Opus 4.1', None, None, None),
-    ('Claude Opus 4.1 (no thinking)', None, None, None, None, 'Opus 4.1 (no thinking)', None),
-    ('GPT-5', 'gpt_5_2025_08_07_inspect', 'GPT-5', 'GPT-5', None, 'GPT-5', None),
-    ('Claude Sonnet 4.5', None, None, 'Claude Sonnet 4.5', 'Sonnet 4.5', 'Sonnet 4.5', 'Claude Sonnet 4.5'),
-    ('Gemini 3 Pro', 'gemini_3_pro', 'Gemini 3 Pro', 'Gemini 3 Pro', None, None, None),
-    ('GPT-5.1-Codex-Max', 'gpt_5_1_codex_max_inspect', 'GPT-5.1-Codex-Max', None, None, None, None),
-    ('Claude Opus 4.5', 'claude_opus_4_5_inspect', 'Claude Opus 4.5', 'Claude Opus 4.5', 'Opus 4.5', 'Opus 4.5', 'Claude Opus 4.5'),
-    ('GPT-5.2', 'gpt_5_2', 'GPT-5.2', 'GPT-5.2', None, 'GPT-5.2', None),
-    ('GPT-5.3-Codex', 'gpt_5_3_codex', 'GPT-5.3-Codex', None, None, None, None),
-    ('Claude Opus 4.6', 'claude_opus_4_6_inspect', 'Claude Opus 4.6', 'Claude Opus 4.6', 'Opus 4.6', 'Opus 4.6', 'Claude Opus 4.6'),
-    ('Gemini 3.1 Pro', 'gemini_3_1_pro', 'Gemini 3.1 Pro', 'Gemini 3.1 Pro', None, None, None),
-    ('GPT-5.4', 'gpt_5_4', 'GPT-5.4', 'GPT-5.4', None, 'GPT-5.4', None),
-    ('Mythos Preview (early)', 'claude_mythos_preview_early_inspect', 'Claude Mythos Preview (early)', None, 'Mythos Preview Early', None, 'Claude Mythos Preview early snapshot'),
-    ('Mythos Preview', None, None, None, 'Mythos Preview', 'Mythos Preview', 'Claude Mythos Preview'),
-    ('Claude Opus 4.7', None, 'Claude Opus 4.7', 'Claude Opus 4.7', 'Opus 4.7', 'Opus 4.7', None),
-    ('GPT-5.5', None, 'GPT-5.5', 'GPT-5.5', None, 'GPT-5.5', None),
-    ('Claude Opus 4.8', None, 'Claude Opus 4.8', 'Claude Opus 4.8', 'Opus 4.8', 'Opus 4.8', None),
-    ('Claude Fable 5', None, 'Claude Fable 5', 'Claude Fable 5', 'Mythos 5', 'Fable 5', 'Claude Mythos 5'),
-    ('GPT-5.6 Sol', None, 'GPT-5.6 Sol', 'GPT-5.6 Sol', None, 'GPT-5.6 Sol', None),
-    ('Internal model Jul 2026', None, None, None, 'Model 2 Early', None, 'Model 2 early'),
-    ('Claude Opus 5', None, 'Claude Opus 5', 'Claude Opus 5', 'Opus 5', 'Opus 5', 'Claude Opus 5'),
-    ('Internal model Aug 2026', None, None, None, 'Model 2', 'Internal model Aug 2026', 'Model 2'),
-    ('Claude Fable 5.1', None, 'Claude Fable 5.1', 'Claude Fable 5.1', 'Mythos 5.1', 'Fable 5.1', 'Claude Mythos 5.1'),
-    ('GPT-6 Astra', None, 'GPT-6 Astra', 'GPT-6 Astra', None, 'GPT-6 Astra', None),
-    ('Model 3 Early', None, None, None, 'Model 3 Early', None, None),
-    ('Claude Opus 5.5', None, 'Claude Opus 5.5', 'Claude Opus 5.5', 'Opus 5.5', 'Opus 5.5', 'Claude Opus 5.5'),
-    ('GPT-6 Luna', None, 'GPT-6 Luna', 'GPT-6 Luna', None, None, None),
-    ('Model 3', None, None, None, 'Model 3', None, None),
-    ('Internal model Sep 2026', None, None, None, 'Model 4', 'Internal model Sep 2026', 'Model 4'),
-    ('Claude Haiku 5.5', None, 'Claude Haiku 5.5', 'Claude Haiku 5.5', None, None, None),
-    ('Claude Fable 5.2', None, None, 'Claude Fable 5.2', None, 'Fable 5.2', 'Claude Mythos 5.2'),      # before release: Model 3 Early and Model 3 (PAIRINGS)
-    ('Internal model Oct 2026', None, None, None, None, None, 'Model 5'),
-    ('Internal model Nov 2026 (early)', None, None, None, None, None, 'Model 6'),
-    ('Internal model Nov 2026', None, None, None, None, 'Internal model Nov 2026', 'Model 7'),
-    ('GPT-6.2 Astra', None, None, 'GPT-6.2 Astra', None, 'GPT-6.2 Astra', None),
+    ('Claude 2', None, None, None, None, 'Claude 2', None, None),
+    ('GPT-2', 'gpt2', None, None, None, None, None, None),
+    ('davinci-002', 'davinci_002', None, None, None, None, None, None),
+    ('GPT-3.5 Turbo Instruct', 'gpt_3_5_turbo_instruct', None, None, None, None, None, None),
+    ('GPT-4', 'gpt_4', 'GPT-4 0314', 'GPT-4 (Mar 2023)', None, None, None, None),
+    ('GPT-4 (Jun 2023)', None, None, None, None, 'GPT-4', None, None),
+    ('GPT-4 Turbo', 'gpt_4_1106_inspect', 'GPT-4 1106', 'GPT-4 Turbo (Nov 2023)', None, 'GPT-4 Turbo', None, None),
+    ('Claude 3 Opus', 'claude_3_opus_inspect', 'Claude 3 Opus', 'Claude 3 Opus', '3 Opus', 'Claude 3 Opus', 'Claude 3 Opus', None),
+    ('GPT-4 Turbo (Apr 2024)', 'gpt_4_turbo_inspect', 'GPT-4 Turbo', 'GPT-4 Turbo (Apr 2024)', None, None, None, None),
+    ('GPT-4o', 'gpt_4o_inspect', 'GPT-4o', 'GPT-4o (May 2024)', None, 'GPT-4o', None, None),
+    ('Claude 3.5 Sonnet', 'claude_3_5_sonnet_20240620_inspect', 'Claude 3.5 Sonnet (Old)', 'Claude 3.5 Sonnet', '3.5 Sonnet', '3.5 Sonnet', 'Claude 3.5 Sonnet', None),
+    ('o1-preview', 'o1_preview', 'o1-preview', 'o1-preview', None, 'o1-preview', None, None),
+    ('Claude 3.5 Sonnet (Oct 2024)', 'claude_3_5_sonnet_20241022_inspect', 'Claude 3.5 Sonnet (New)', 'Claude 3.5 Sonnet (October 2024)', '3.5 Sonnet New', '3.6 Sonnet', 'Claude 3.5 Sonnet (new)', None),
+    ('o1', 'o1_inspect', 'o1', 'o1', None, 'o1', None, 'OpenAI o1-2024-12-17'),
+    ('Claude 3.7 Sonnet', 'claude_3_7_sonnet_inspect', 'Claude 3.7 Sonnet', 'Claude 3.7 Sonnet', '3.7 Sonnet', '3.7 Sonnet', 'Claude 3.7 Sonnet', None),
+    ('o3', 'o3_inspect', 'o3', 'o3', None, 'o3', None, 'OpenAI o3'),
+    ('Claude Opus 4', 'claude_4_opus_inspect', 'Claude Opus 4', 'Claude Opus 4', 'Opus 4', 'Opus 4', 'Claude Opus 4', None),
+    ('Claude Opus 4.1', 'claude_4_1_opus_inspect', 'Claude Opus 4.1', 'Claude Opus 4.1', None, None, None, None),
+    ('Claude Opus 4.1 (no thinking)', None, None, None, None, 'Opus 4.1 (no thinking)', None, None),
+    ('GPT-5', 'gpt_5_2025_08_07_inspect', 'GPT-5', 'GPT-5', None, 'GPT-5', None, 'GPT-5'),
+    ('GPT-5 Mini', None, None, 'GPT-5 mini', None, None, None, 'GPT-5 Mini'),
+    ('Claude Sonnet 4.5', None, None, 'Claude Sonnet 4.5', 'Sonnet 4.5', 'Sonnet 4.5', 'Claude Sonnet 4.5', None),
+    ('GPT-5.1', None, None, 'GPT-5.1', None, None, None, 'GPT-5.1'),
+    ('Gemini 3 Pro', 'gemini_3_pro', 'Gemini 3 Pro', 'Gemini 3 Pro', None, None, None, None),
+    ('GPT-5.1-Codex-Max', 'gpt_5_1_codex_max_inspect', 'GPT-5.1-Codex-Max', None, None, None, None, None),
+    ('Claude Opus 4.5', 'claude_opus_4_5_inspect', 'Claude Opus 4.5', 'Claude Opus 4.5', 'Opus 4.5', 'Opus 4.5', 'Claude Opus 4.5', None),
+    ('GPT-5.2', 'gpt_5_2', 'GPT-5.2', 'GPT-5.2', None, 'GPT-5.2', None, 'GPT-5.2'),
+    ('Gemini 3 Flash', None, None, 'Gemini 3 Flash', None, None, None, 'Gemini 3 Flash'),
+    ('Altair (internal)', None, None, None, None, None, None, 'Altair (internal)'),
+    ('GPT-5.3-Codex', 'gpt_5_3_codex', 'GPT-5.3-Codex', None, None, None, None, None),
+    ('Claude Opus 4.6', 'claude_opus_4_6_inspect', 'Claude Opus 4.6', 'Claude Opus 4.6', 'Opus 4.6', 'Opus 4.6', 'Claude Opus 4.6', 'Claude Opus 4.6'),
+    ('Gemini 3.1 Pro', 'gemini_3_1_pro', 'Gemini 3.1 Pro', 'Gemini 3.1 Pro', None, None, None, 'Gemini 3.1 Pro'),
+    ('GPT-5.4', 'gpt_5_4', 'GPT-5.4', 'GPT-5.4', None, 'GPT-5.4', None, 'GPT-5.4'),
+    ('GPT-5.4 Mini', None, None, 'GPT-5.4 Mini', None, None, None, 'GPT-5.4 Mini'),
+    ('Mythos Preview (early)', 'claude_mythos_preview_early_inspect', 'Claude Mythos Preview (early)', None, 'Mythos Preview Early', None, 'Claude Mythos Preview early snapshot', None),
+    ('Mythos Preview', None, None, None, 'Mythos Preview', 'Mythos Preview', 'Claude Mythos Preview', None),
+    ('Claude Opus 4.7', None, 'Claude Opus 4.7', 'Claude Opus 4.7', 'Opus 4.7', 'Opus 4.7', None, 'Claude Opus 4.7'),
+    ('GPT-5.5', None, 'GPT-5.5', 'GPT-5.5', None, 'GPT-5.5', None, 'GPT-5.5'),
+    ('Bellatrix (internal)', None, None, None, None, None, None, 'Bellatrix (internal)'),
+    ('GPT-5.5 Instant', None, None, None, None, None, None, 'GPT-5.5 Instant'),
+    ('Claude Opus 4.8', None, 'Claude Opus 4.8', 'Claude Opus 4.8', 'Opus 4.8', 'Opus 4.8', None, 'Claude Opus 4.8'),
+    ('Claude Fable 5', None, 'Claude Fable 5', 'Claude Fable 5', 'Mythos 5', 'Fable 5', 'Claude Mythos 5', 'Claude Fable 5'),
+    ('GPT-5.6 Sol', None, 'GPT-5.6 Sol', 'GPT-5.6 Sol', None, 'GPT-5.6 Sol', None, 'GPT-5.6 Sol'),
+    ('GPT-5.6 Terra', None, None, 'GPT-5.6 Terra', None, None, None, 'GPT-5.6 Terra'),
+    ('Capella (internal)', None, None, None, None, None, None, 'Capella (internal)'),
+    ('GPT-5.6 Luna', None, None, 'GPT-5.6 Luna', None, None, None, 'GPT-5.6 Luna'),
+    ('Internal model Jul 2026', None, None, None, 'Model 2 Early', None, 'Model 2 early', None),
+    ('Claude Opus 5', None, 'Claude Opus 5', 'Claude Opus 5', 'Opus 5', 'Opus 5', 'Claude Opus 5', 'Claude Opus 5'),
+    ('Deneb (internal)', None, None, None, None, None, None, 'Deneb (internal)'),
+    ('Electra (internal)', None, None, None, None, None, None, 'Electra (internal)'),
+    ('Internal model Aug 2026', None, None, None, 'Model 2', 'Internal model Aug 2026', 'Model 2', None),
+    ('Claude Fable 5.1', None, 'Claude Fable 5.1', 'Claude Fable 5.1', 'Mythos 5.1', 'Fable 5.1', 'Claude Mythos 5.1', 'Claude Fable 5.1'),
+    ('GPT-6 Astra', None, 'GPT-6 Astra', 'GPT-6 Astra', None, 'GPT-6 Astra', None, 'GPT-6 Astra'),
+    ('GPT-6 Sol', None, None, 'GPT-6 Sol', None, None, None, 'GPT-6 Sol'),
+    ('Model 3 Early', None, None, None, 'Model 3 Early', None, None, None),
+    ('Claude Opus 5.5', None, 'Claude Opus 5.5', 'Claude Opus 5.5', 'Opus 5.5', 'Opus 5.5', 'Claude Opus 5.5', 'Claude Opus 5.5'),
+    ('GPT-6 Luna', None, 'GPT-6 Luna', 'GPT-6 Luna', None, None, None, None),
+    ('Model 3', None, None, None, 'Model 3', None, None, None),
+    ('Internal model Sep 2026', None, None, None, 'Model 4', 'Internal model Sep 2026', 'Model 4', None),
+    ('Claude Haiku 5.5', None, 'Claude Haiku 5.5', 'Claude Haiku 5.5', None, None, None, None),
+    ('Claude Fable 5.2', None, None, 'Claude Fable 5.2', None, 'Fable 5.2', 'Claude Mythos 5.2', 'Claude Fable 5.2'),      # before release: Model 3 Early and Model 3 (PAIRINGS)
+    ('GPT-6.1 Sol', None, None, 'GPT-6.1 Sol', None, None, None, 'GPT-6.1 Sol'),
+    ('Fomalhaut (internal)', None, None, None, None, None, None, 'Fomalhaut (internal)'),
+    ('Gemini 4 Argon', None, None, 'Gemini 4 Argon', None, None, None, 'Gemini 4 Argon'),
+    ('Internal model Oct 2026', None, None, None, None, None, 'Model 5', None),
+    ('GPT-6.2 Astra', None, None, 'GPT-6.2 Astra', None, 'GPT-6.2 Astra', None, 'GPT-6.2 Astra'),
+    ('Internal model Nov 2026 (early)', None, None, None, None, None, 'Model 6', None),
+    ('Gacrux (internal)', None, None, None, None, None, None, 'Gacrux (internal)'),
+    ('Gemini 4 Carbon', None, None, 'Gemini 4 Carbon', None, None, None, 'Gemini 4 Carbon'),
+    ('GPT-6.2 Sol', None, None, 'GPT-6.2 Sol', None, None, None, 'GPT-6.2 Sol'),
+    ('Internal model Nov 2026', None, None, None, None, 'Internal model Nov 2026', 'Model 7', None),
+    ('Gemini 4 Neon', None, None, 'Gemini 4 Neon', None, None, None, 'Gemini 4 Neon'),
+    ('GPT-Ada', None, None, 'GPT-Ada', None, None, None, 'GPT-Ada'),
+    ('GPT-6.3 Astra', None, None, 'GPT-6.3 Astra', None, None, None, 'GPT-6.3 Astra'),
+    ('Claude Opus 5.6', None, None, 'Claude Opus 5.6', None, None, None, 'Claude Opus 5.6'),
 ]
-FIG, V11, METR, EPOCH, CHART, DEC, D15 = range(7)
+FIG, V11, METR, EPOCH, CHART, DEC, D15, OECI23 = range(8)
 def names(a, b):
     """{name in source a: name in source b} over the registry rows that have both."""
     return {r[a]: r[b] for r in REGISTRY if r[a] and r[b]}
@@ -384,23 +424,67 @@ def v11_bridged():
     dated = {DEC_FIG[k]: t for k, (s, t, a) in DEC4.items()} | {D15_FIG[k]: t for k, (s, t, a) in DEC15.items()}
     return _frontier(aeci15, dated)
 
-from_sources = v11_bridged              # the construction the figure's table is built by (a9's calls, 4 and 15 December)
+def pooled_combined():
+    """a9's construction of 24 December: METR v1.1 before GPT-4o, METR's pooled suite (TH1.1 + TH2) from GPT-4o on,
+    Anthropic's 15 December AECI (with Anthropic's own codenames: Model 2 early through Model 7), and OpenAI's
+    23 December OECI v1.3.1 (OpenAI models excluding o1). Returns one unified row list matching content/home/horizons.md."""
+    t0 = POOLED['GPT-4o'][0]
+    g4 = lambda x: (lambda v: f'{float(v):.0f}' if 'e+' in v else v)(f'{x:.4g}')
+    out = []
+    for t, v, k, sota, lo, hi in TH:
+        if sota and t < t0:
+            out.append(dict(name=NAME.get(k, k), t=t, th=tuple(_l2r(x) for x in (v, lo, hi)), aeci=None, oeci=None))
+    raw_pool = {METR_FIG[r['model']]: r for r in metr_panels('cad6b5d98261f80c')[0][1]['models']}
+    o23_fig = names(OECI23, FIG); fig_o23 = names(FIG, OECI23)
+    for fn, r in raw_pool.items():
+        th = tuple(_l2r(r[k]) for k in ('horizon_minutes', 'horizon_minutes_low_95', 'horizon_minutes_high_95'))
+        aeci = (DEC15[FIG_D15[fn]][2], None, None) if fn in FIG_D15 else None
+        od = OECI_DEC23.get(fig_o23.get(fn))
+        oeci = (od['v'], od['lo'], od['hi']) if (od and od['provider'] == 'OpenAI' and fn != 'o1') else None
+        out.append(dict(name=fn, t=yr(r['released']), th=th, aeci=aeci, oeci=oeci))
+    meas = {m['name'] for m in out}
+    a_floor = min(m['aeci'][0] for m in out if m['aeci'])
+    codenames = {'Claude Mythos Preview early snapshot': 'Claude Mythos Preview (early)', 'Claude Mythos 5.2': 'Claude Fable 5.2'}
+    for k, (sr, t, a) in DEC15.items():
+        fn = D15_FIG[k]
+        if fn in meas or a < a_floor or k == 'Model 5': continue
+        out.append(dict(name=codenames.get(k, k), t=t, th=None, aeci=(a, None, None), oeci=None))
+    o_best = min(m['oeci'][0] for m in out if m['oeci'])
+    for om, d in sorted(OECI_DEC23.items(), key=lambda kv: (kv[1]['date'], -kv[1]['v'])):
+        if d['provider'] != 'OpenAI' or om == 'GPT-5.2': continue
+        fn = o23_fig[om]
+        if d['v'] > o_best:
+            o_best = d['v']
+            if fn not in meas:
+                out.append(dict(name=fn.replace(' (internal)', ''), t=d['t'], th=None, aeci=None, oeci=(d['v'], d['lo'], d['hi'])))
+    out.sort(key=lambda m: (day(m['t']).isoformat(), m['name']))
+    return out
+
+from_sources = pooled_combined          # the construction the figure's table is built by (a9's calls, 24 December)
 
 def table(build=None):
-    """The figure's two tables as a construction (from_sources by default) makes them, as lines of
-    content/home/horizons.md. AECI prints to two places where any value needs them, else one."""
+    """The figure's table as a construction (from_sources by default) makes it, as lines of content/home/horizons.md."""
     build = build or from_sources
-    S, C = build()
-    places = 1 if all(round(m['aeci'][0], 1) == m['aeci'][0] for m in [*S, *C] if m['aeci']) else 2
+    res = build()
     cells = lambda r, fv, fc: ('', '') if r is None else (fv(r[0]), '' if r[1] is None else f'{fc(r[1])}–{fc(r[2])}')
-    g4 = lambda x: (lambda v: f'{float(v):.0f}' if 'e+' in v else v)(f'{x:.4g}')     # four figures, never an exponent
+    g4 = lambda x: (lambda v: f'{float(v):.0f}' if 'e+' in v else v)(f'{x:.4g}')
+    if isinstance(res, list):
+        out = ['| Model | Date | Horizon (min) | Horizon 95% | AECI | OECI | OECI 90% |', '| --- | --- | --- | --- | --- | --- | --- |']
+        for r in res:
+            th = r['th'] and tuple(60 * 2 ** x for x in r['th'])
+            a = '' if r['aeci'] is None else f"{r['aeci'][0]:.1f}"
+            c = (r['name'], day(r['t']).isoformat(), *cells(th, g4, g4), a, *cells(r['oeci'], lambda x: f'{x:.1f}', lambda x: f'{x:.1f}'))
+            out.append(re.sub(' +', ' ', '| ' + ' | '.join(c) + ' |'))
+        return out
+    S, C = res
+    places = 1 if all(round(m['aeci'][0], 1) == m['aeci'][0] for m in [*S, *C] if m['aeci']) else 2
     out = []
     for head, rows in zip(('Model', 'Calibration only'), (S, C)):
         out += [f'| {head} | Date | Horizon (min) | Horizon 95% | AECI | AECI 95% |', '| --- | --- | --- | --- | --- | --- |']
         for r in rows:
             th = r['th'] and tuple(60 * 2 ** x for x in r['th'])
             c = (r['name'], day(r['t']).isoformat(), *cells(th, g4, g4), *cells(r['aeci'], lambda x: f'{x:.{places}f}', lambda x: f'{x:.1f}'))
-            out.append(re.sub(' +', ' ', '| ' + ' | '.join(c) + ' |'))      # an empty cell is "| |"
+            out.append(re.sub(' +', ' ', '| ' + ' | '.join(c) + ' |'))
     return out
 
 if __name__ == '__main__':
