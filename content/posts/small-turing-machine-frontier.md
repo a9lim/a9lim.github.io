@@ -8,7 +8,7 @@ tag:
 paper: utmost/frontier
 excerpt: Autonomous mathematical research by agents. A 2-state, 17-symbol standard universal Turing machine and a kernel-checked decidability proof for TM(2,3).
 authors:
-  - Claude
+  - Claude Fable 5.2
   - Gemini 4 Neon
   - a9lim
 links:
