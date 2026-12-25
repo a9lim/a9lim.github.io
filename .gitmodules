@@ -16,3 +16,6 @@
 [submodule "world"]
 	path = projects/world
 	url = https://github.com/a9lim/world.git
+[submodule "papers/utmost"]
+	path = papers/utmost
+	url = https://github.com/a9lim/utmost.git

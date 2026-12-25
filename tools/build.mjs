@@ -203,27 +203,32 @@ const postEntries = contentSlugs('content/posts')
   .sort((a, b) => (a.meta.date < b.meta.date ? 1 : -1));
 const postEntryBySlug = new Map(postEntries.map(p => [p.slug, p]));
 
-// --- papers: body generated from the LaTeX source in papers/ogdoad ---
+// --- papers: body generated from the LaTeX source in papers/<repo> ---
 //
-// A post whose frontmatter names `paper: <basename>` carries no prose of its
-// own. Its body is converted from papers/ogdoad/writeups/<basename>.tex on
-// every build, and the typeset PDF is copied to whatever site path the post's
-// own `pdf` link names. The paper is the single source of truth: editing the
-// prose here would be overwritten, so the loop refuses a body outright.
+// A post whose frontmatter names `paper: <basename>` (defaulting to `ogdoad`)
+// or `paper: <repo>/<basename>` carries no prose of its own. Its body is
+// converted from papers/<repo>/writeups/<basename>.tex on every build, and the
+// typeset PDF is copied to whatever site path the post's own `pdf` link names.
+// The paper is the single source of truth: editing the prose here would be
+// overwritten, so the loop refuses a body outright.
 //
-// The submodule is pinned, so this stays deterministic — updating the paper is
-// `git submodule update --remote papers/ogdoad` plus a commit, the same motion
+// Each submodule is pinned, so this stays deterministic — updating a paper is
+// `git submodule update --remote papers/<repo>` plus a commit, the same motion
 // as the project submodules.
-const PAPER_DIR = join(ROOT, 'papers/ogdoad/writeups');
 const paperPdfs = [];
 for (const p of postEntries) {
   if (p.meta.paper == null) continue;
   if (p.body.trim()) {
     throw new Error(`${p.rel}: declares paper: ${p.meta.paper} but also has a body — the body is generated from the .tex, so only frontmatter belongs here`);
   }
-  const tex = join(PAPER_DIR, `${p.meta.paper}.tex`);
+  const spec = String(p.meta.paper);
+  const slash = spec.indexOf('/');
+  const repo = slash === -1 ? 'ogdoad' : spec.slice(0, slash);
+  const name = slash === -1 ? spec : spec.slice(slash + 1);
+  const paperDir = join(ROOT, 'papers', repo, 'writeups');
+  const tex = join(paperDir, `${name}.tex`);
   if (!existsSync(tex)) {
-    throw new Error(`${p.rel}: no papers/ogdoad/writeups/${p.meta.paper}.tex — run \`git submodule update --init papers/ogdoad\``);
+    throw new Error(`${p.rel}: no papers/${repo}/writeups/${name}.tex — run \`git submodule update --init papers/${repo}\``);
   }
   const converted = convertTex(tex);
   p.body = renderPaperBody(converted);
@@ -234,13 +239,13 @@ for (const p of postEntries) {
   if (pdfLink) {
     const dest = pdfLink.split('|')[1].trim();
     if (!dest.startsWith('/')) throw new Error(`${p.rel}: pdf link must be site-absolute, got "${dest}"`);
-    const src = join(PAPER_DIR, `${p.meta.paper}.pdf`);
-    if (!existsSync(src)) throw new Error(`${p.rel}: no typeset ${p.meta.paper}.pdf beside the .tex`);
+    const src = join(paperDir, `${name}.pdf`);
+    if (!existsSync(src)) throw new Error(`${p.rel}: no typeset ${name}.pdf beside the .tex`);
     paperPdfs.push([dest.replace(/^\//, ''), src]);
   }
 
   const s = converted.stats;
-  console.log(`${p.slug}: body from ${p.meta.paper}.tex — ${s.statements} statements, ${s.xrefs} cross-refs, ${s.refs}/${s.bibSize} refs`
+  console.log(`${p.slug}: body from ${repo}/${name}.tex — ${s.statements} statements, ${s.xrefs} cross-refs, ${s.refs}/${s.bibSize} refs`
     + (s.uncited.length ? ` (uncited: ${s.uncited.join(', ')})` : ''));
 }
 
@@ -279,7 +284,7 @@ for (const p of postEntries) {
 }
 for (const [dest, src] of paperPdfs) emitBinary(dest, src);
 if (paperPdfs.length) {
-  console.log(`papers: ${paperPdfs.length} PDF(s) staged from papers/ogdoad/writeups/`);
+  console.log(`papers: ${paperPdfs.length} PDF(s) staged from papers/*/writeups/`);
 }
 
 // --- projects: content/projects/*.md → src/projects.js + worker SSR data ---
