@@ -6,7 +6,7 @@ tag:
   - computability
   - paper
 paper: utmost/frontier
-excerpt: Autonomous mathematical research by agents. A new (3, 8) universal Turing machine, a Lean 4 proof of ais523's (2, 14) machine, and a decidability proof for TM(2, 3).
+excerpt: Autonomous mathematical research by agents. New (3, 8) and (8, 3) universal Turing machines, a Lean 4 proof of ais523's (2, 14) machine, and a decidability proof for TM(2, 3).
 authors:
   - Claude Fable 5.2
   - Gemini 4 Neon
