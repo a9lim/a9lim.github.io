@@ -206,20 +206,20 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
 
 ## Before changing the figure's inputs
 
-- Edit the table in `content/home/horizons.md`; no fit numbers live anywhere
-  else. A row from a new source needs that source in the construction
+- The table in `content/home/horizons.md` is the one place the numbers are
+  edited; no fit numbers live anywhere else. A row from a new source needs that source in the construction
   `series.from_sources` names; a new construction is a new function there.
-- Keep the content file's dating rules: measured models by public release,
-  AECI points by the chart's internal dates.
+- The content file dates measured models by public release and AECI points
+  by the chart's internal dates.
 - The series is frontier models only (a9, 4 December): a model enters if no
   earlier model beats it on horizon or on AECI, measured or reported where it
   has the value and through the map where not, so neither view dips; the
   build throws if one does. Restarting the record later lets in models below
   it, and of two on one day only the better by horizon counts.
-- Take every AECI from one fit. METR's chart (21 points), the card (6
+- Every AECI comes from one fit. METR's chart (21 points), the card (6
   November), Anthropic's 4 December chart and the 11 December risk update
   (published as numbers on 15 December) are four refits, and each widens the
-  top; replace a whole column, never splice. Where the newest fit doesn't
+  top, so a new fit replaces a whole column rather than splicing into one. Where the newest fit doesn't
   score a model, carry its last score across by a bridge: the line between
   the two fits through the models both score, over the range of the models
   it carries (a9, 15 December; `series.BRIDGE`, eight Claude models up to

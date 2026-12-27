@@ -46,7 +46,7 @@ npm exec -- wrangler deploy --dry-run  # bundle check
 
 ## Shared layer
 
-Check `shared/` before building UI infrastructure in a project. `tokens.js` runs synchronously before CSS parses and owns the palette, inks and fonts (`_PALETTE`, `_themePalette()`, `_FONT`, `_loadTextFonts()`); each project's `colors.js` extends it. The rest are deferred plain scripts that publish globals on `window`. Their globals, class names (`.colophon*`, `.caption`, `.tab-btn`, `.about-*`, `.sim-dropdown`, …) and data attributes are an API every project uses, so check a change across all of them. `base.css` doesn't style the sims' controls; each sim styles its own.
+`shared/` holds the UI infrastructure the projects share, so most of what a project needs is already there. `tokens.js` runs synchronously before CSS parses and owns the palette, inks and fonts (`_PALETTE`, `_themePalette()`, `_FONT`, `_loadTextFonts()`); each project's `colors.js` extends it. The rest are deferred plain scripts that publish globals on `window`. Their globals, class names (`.colophon*`, `.caption`, `.tab-btn`, `.about-*`, `.sim-dropdown`, …) and data attributes are an API every project uses, so a change there reaches all of them. `base.css` doesn't style the sims' controls; each sim styles its own.
 
 ## Worker and headers
 
@@ -62,12 +62,12 @@ Editorial and quiet: one serif (Newsreader, with STIX Two and Shippori Mincho fo
 - No uppercase or letter-spacing, no cards, shadows, radius, gradients, glow, grain, hover transforms or entrance animations. Motion is color and opacity on the shared ease tokens; the home-page figures' tween between views is the one exception, and it holds still under reduced motion.
 - Canvas text waits on `_loadTextFonts()` (canvas never triggers a webfont download) and is at least 10px. Readouts use lining tabular figures.
 - Projects open straight into the app. A project's title is its name; its description says what a visitor learns or does.
-- **Inside a sim's scene**: same paper, different inks. Each sim keeps the neutral ground, Newsreader on the canvas, the colophon (seal and name at top left with play, step, theme, help), a live italic caption under the scene, hairline controls, the keyboard grammar and the about panel, and spends the one red on what you'd point at. Three rules: an effect ships only if it reads a quantity in the model; the sim opens on its best preset, already running (a still frame under reduced motion); state encoded in color is paired with a pattern.
+- **Inside a sim's scene**: same paper, different inks. Each sim keeps the neutral ground, Newsreader on the canvas, the colophon (seal and name at top left with play, step, theme, help), a live italic caption under the scene, hairline controls, the keyboard grammar and the about panel, and spends the one red on what you'd point at. Three principles: an effect ships only if it reads a quantity in the model; the sim opens on its best preset, already running (a still frame under reduced motion); state encoded in color is paired with a pattern.
 - **Show, don't tell**: the interface names things and reads out values. What a mark means or why the model behaves as it does goes in the about panel or an info tip, never in captions, hints or empty states. Readouts are label–value pairs; nothing on screen repeats another element.
 
 ## Social cards
 
-Each card is a painting made as a program (`tools/og/paint/{name}.py` on the bristle-brush engine `brush.py`; each file's docstring says what it shows), with the seal and name set over it in Newsreader by `tools/og/{name}.html`. Every mark reads something in the model, and each card spends its one red where its sim does. `cd tools/og && npm install && npm run generate` paints every card; `node generate.js {name} --repaint` one. After repainting, bump its `?v=` revision: the sim's two image tags, or for the root card `site/index.html`, `worker/index.js`, `static/manifest.json` and `OG_REVISION` in `tools/build.mjs`. **World's card is frozen**: never re-exported or repainted, however the sim changes.
+Each card is a painting made as a program (`tools/og/paint/{name}.py` on the bristle-brush engine `brush.py`; each file's docstring says what it shows), with the seal and name set over it in Newsreader by `tools/og/{name}.html`. Every mark reads something in the model, and each card spends its one red where its sim does. `cd tools/og && npm install && npm run generate` paints every card; `node generate.js {name} --repaint` one. A repainted card reaches link previews only once its `?v=` revision goes up: the sim's two image tags, or for the root card `site/index.html`, `worker/index.js`, `static/manifest.json` and `OG_REVISION` in `tools/build.mjs`. **World's card is frozen** (a9, 2026-11-19): it stays as painted however the sim changes, a painting of the project's idea rather than a record of the model, so it isn't re-exported or repainted.
 
 ## Root-site details
 
@@ -77,4 +77,4 @@ Each card is a painting made as a program (`tools/og/paint/{name}.py` on the bri
 
 ## References and prose
 
-Never take a Wikidata QID, DOI or scholarly URL from memory: check it against its live source, and leave it out if none exists. Personal copy in `content/posts/` and `content/home/` is a9's own prose: contribute facts, structure and review as bullets. Project `about.md` files use a technical-reference register.
+A Wikidata QID, DOI or scholarly URL recalled from memory is often wrong, so each is checked against its live source, and left out if none exists. Personal copy in `content/posts/` and `content/home/` is a9's own prose, so what helps there is facts, structure and review as bullets, not drafted text. Project `about.md` files use a technical-reference register.
