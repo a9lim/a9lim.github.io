@@ -13,5 +13,5 @@ projectsDesc: Open-source projects: interpretability on language models, agentic
 blogTitle: Blog | a9l.im
 blogDesc: Writeups on LLM interpretability, computational science, and the tools behind this site.
 slopTitle: Slop | a9l.im
-slopDesc: Papers and other work written by AI agents, each crediting the models that wrote it.
+slopDesc: Papers and other work written by AI agents.
 ---
