@@ -1,12 +1,14 @@
 // ─── SPA Path Router ───
-// Routes: /, /sims, /projects, /blog, /blog/{slug}.
-// The Worker serves index.html for these paths and injects first-response SEO.
-// A delegated click handler on document intercepts [data-page] links.
+// Routes: /, /sims, /projects, and the post sections /blog, /blog/{slug},
+// /slop, /slop/{slug}. The Worker serves index.html for these paths and
+// injects first-response SEO. A delegated click handler on document
+// intercepts [data-page] links.
 
-import { HOME_META, ROUTE_META, BLOG_META } from './route-meta.js';
+import { HOME_META, ROUTE_META, SECTIONS, POST_META } from './route-meta.js';
 
-const PAGES = ['home', 'sims', 'projects', 'blog'];
+const PAGES = ['home', 'sims', 'projects', ...Object.keys(SECTIONS)];
 const SITE = 'https://a9l.im';
+const isSection = page => Object.prototype.hasOwnProperty.call(SECTIONS, page);
 
 function setMeta(selector, value) {
     const element = document.head.querySelector(selector);
@@ -17,15 +19,15 @@ function updateRouteMetadata(page, slug) {
     const pathname = page === 'home' ? '/' : '/' + page + (slug ? '/' + slug : '');
     let meta = page === 'home'
         ? HOME_META
-        : page === 'blog' && slug
-            ? BLOG_META[slug]
+        : slug
+            ? POST_META[slug]
             : ROUTE_META[pathname];
 
-    if (!meta && page === 'blog' && slug) {
+    if (!meta && slug) {
         const pretty = slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
         meta = {
             title: `${pretty} | a9l.im`,
-            desc: ROUTE_META['/blog'].desc,
+            desc: ROUTE_META['/' + page].desc,
             ogTitle: `${pretty} | a9l.im`,
         };
     }
@@ -37,7 +39,7 @@ function updateRouteMetadata(page, slug) {
     setMeta('meta[property="og:title"]', meta.ogTitle || meta.title);
     setMeta('meta[property="og:description"]', meta.desc);
     setMeta('meta[property="og:url"]', canonical);
-    setMeta('meta[property="og:type"]', page === 'blog' && slug ? 'article' : 'website');
+    setMeta('meta[property="og:type"]', slug ? 'article' : 'website');
     setMeta('meta[name="twitter:title"]', meta.ogTitle || meta.title);
     setMeta('meta[name="twitter:description"]', meta.desc);
     const canonicalLink = document.head.querySelector('link[rel="canonical"]');
@@ -48,7 +50,7 @@ export function parsePath() {
     const raw = location.pathname.replace(/^\//, '').replace(/\/$/, '');
     const parts = raw.split('/');
     const page = PAGES.includes(parts[0]) ? parts[0] : 'home';
-    const slug = page === 'blog' && parts[1] ? parts[1] : null;
+    const slug = isSection(page) && parts[1] ? parts[1] : null;
     // ?tag= filters a listing; it is not part of the route. A single post has
     // nothing to filter, and canonical/og:url below deliberately drop it so 37
     // filtered views do not compete with the page they are a view of.
@@ -57,7 +59,7 @@ export function parsePath() {
 }
 
 export function navigateTo(page, slug, deps, tag) {
-    const { $, pages, navLinks, triggerFadeIns, showBlogPost, showBlogListing, setProjectFilter } = deps;
+    const { $, pages, navLinks, triggerFadeIns, showPost, showListing, setProjectFilter } = deps;
 
     const bc = document.getElementById('breadcrumb');
     if (bc) { bc.textContent = ''; bc.hidden = true; }
@@ -87,11 +89,11 @@ export function navigateTo(page, slug, deps, tag) {
         target.focus({ preventScroll: true });
     }
 
-    if (page === 'blog') {
+    if (isSection(page)) {
         if (slug) {
-            showBlogPost(slug);
+            showPost(page, slug);
         } else {
-            showBlogListing(tag || null);
+            showListing(page, tag || null);
         }
     } else {
         if (setProjectFilter) setProjectFilter(page, tag || null);

@@ -5,7 +5,8 @@ import { initRouter } from './src/router.js';
 import { initTheme } from './src/theme.js';
 import { initMobileMenu } from './src/mobile-menu.js';
 import { triggerFadeIns } from './src/animations.js';
-import { showBlogListing, showBlogPost } from './src/blog.js';
+import { showListing, showPost } from './src/blog.js';
+import { SECTIONS } from './src/route-meta.js';
 import { PROJECTS } from './src/projects.js';
 import { renderProjectCards, setProjectFilter } from './src/projects-page.js';
 import { initHome } from './src/home.js';
@@ -17,12 +18,17 @@ const $ = {
     themeToggle: document.getElementById('theme-toggle'),
     menuToggle:  document.getElementById('menu-toggle'),
     mobileNav:   document.getElementById('mobile-nav'),
-    blogListing: document.getElementById('blog-listing'),
-    blogPost:    document.getElementById('blog-post'),
-    blogListCt:  document.getElementById('blog-list-container'),
-    blogContent: document.getElementById('blog-post-content'),
-    blogTagFilter: document.getElementById('blog-tag-filter'),
 };
+
+// Each post section (blog, slop) has the same elements under its own id prefix.
+const sections = Object.fromEntries(Object.keys(SECTIONS).map(s => [s, {
+    page:      document.getElementById('page-' + s),
+    listing:   document.getElementById(s + '-listing'),
+    post:      document.getElementById(s + '-post'),
+    listCt:    document.getElementById(s + '-list-container'),
+    content:   document.getElementById(s + '-post-content'),
+    tagFilter: document.getElementById(s + '-tag-filter'),
+}]));
 
 const navLinks = document.querySelectorAll('.nav-link');
 const pages    = document.querySelectorAll('.page-section');
@@ -49,8 +55,8 @@ initRouter({
     pages,
     navLinks,
     triggerFadeIns,
-    showBlogPost: (slug) => showBlogPost(slug, $),
-    showBlogListing: (tag) => showBlogListing($, tag),
+    showPost: (section, slug) => showPost(sections[section], section, slug),
+    showListing: (section, tag) => showListing(sections[section], section, tag),
     setProjectFilter,
 });
 

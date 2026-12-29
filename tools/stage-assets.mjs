@@ -21,8 +21,8 @@ const PROJECTS = ['lumen', 'miasma', 'shoals', 'world', 'worldline'];
 const ROOT_FILES = ['LICENSE', 'README.md'];
 const SITE_FILES = ['404.html', 'main.js', 'styles.css'];
 
-// draft/posts/*.md is staged over content/posts/*.md — same public path, so a
-// draft renders exactly like a published post. DRAFTS=1 (./dev.sh) only; a
+// draft/{posts,slop}/*.md is staged over content/{posts,slop}/*.md — same
+// public path, so a draft renders exactly like a published post. DRAFTS=1 (./dev.sh) only; a
 // deploy build never sees it. See tools/build.mjs for the rest of the draft/ tree.
 const DRAFTS = process.env.DRAFTS === '1';
 
@@ -102,10 +102,15 @@ for (const rel of SITE_FILES) {
 copied += copyTrackedTree(ROOT, 'site/src', join(DIST, 'src'), rel => rel !== 'site/src/projects.js');
 copied += copyTrackedTree(ROOT, 'static', DIST);
 copied += copyTrackedTree(ROOT, 'shared', join(DIST, 'shared'));
-copied += copyTrackedTree(ROOT, 'content/posts', join(DIST, 'content/posts'));
+// The two post sections (blog, slop); tools/build.mjs SECTIONS names the same dirs.
+const POST_DIRS = ['posts', 'slop'];
+for (const dir of POST_DIRS) {
+  copied += copyTrackedTree(ROOT, `content/${dir}`, join(DIST, `content/${dir}`));
+}
 
 if (DRAFTS) {
-  const drafts = copyDraftTree('draft/posts', join(DIST, 'content/posts'));
+  let drafts = 0;
+  for (const dir of POST_DIRS) drafts += copyDraftTree(`draft/${dir}`, join(DIST, `content/${dir}`));
   copied += drafts;
   console.log(`drafts: staged ${drafts} draft post file(s) — this tree must not be deployed`);
 }

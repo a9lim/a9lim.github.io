@@ -20,6 +20,8 @@
       "/projects",
       "/blog",
       "/blog/*",
+      "/slop",
+      "/slop/*",
       "/about",
       "/about/",
       "/resume",

@@ -54,7 +54,7 @@
     <link rel="sitemap" type="application/xml" href="/sitemap.xml">
 
     <script type="speculationrules">
-    {"prefetch":[{"source":"document","where":{"href_matches":["/sims","/projects","/blog","/worldline","/lumen","/shoals","/miasma"]},"eagerness":"moderate"}],"prerender":[{"source":"document","where":{"href_matches":["/sims","/projects","/blog"]},"eagerness":"conservative"}]}
+    {"prefetch":[{"source":"document","where":{"href_matches":["/sims","/projects","/blog","/slop","/worldline","/lumen","/shoals","/miasma"]},"eagerness":"moderate"}],"prerender":[{"source":"document","where":{"href_matches":["/sims","/projects","/blog","/slop"]},"eagerness":"conservative"}]}
     </script>
 
     <script type="application/ld+json">
@@ -147,7 +147,8 @@
         {"@type": "WebPage", "name": "Home", "url": "https://a9l.im"},
         {"@type": "WebPage", "name": "Simulations", "url": "https://a9l.im/sims"},
         {"@type": "WebPage", "name": "Projects", "url": "https://a9l.im/projects"},
-        {"@type": "WebPage", "name": "Blog", "url": "https://a9l.im/blog"}
+        {"@type": "WebPage", "name": "Blog", "url": "https://a9l.im/blog"},
+        {"@type": "WebPage", "name": "Slop", "url": "https://a9l.im/slop"}
       ]
     }
     </script>
@@ -214,6 +215,7 @@
             <a href="/sims" class="nav-link" data-page="sims">sims</a>
             <a href="/projects" class="nav-link" data-page="projects">projects</a>
             <a href="/blog" class="nav-link" data-page="blog">blog</a>
+            <a href="/slop" class="nav-link" data-page="slop">slop</a>
         </div>
 
         <div class="nav-right">
@@ -237,6 +239,7 @@
         <a href="/sims" class="nav-link" data-page="sims">sims</a>
         <a href="/projects" class="nav-link" data-page="projects">projects</a>
         <a href="/blog" class="nav-link" data-page="blog">blog</a>
+        <a href="/slop" class="nav-link" data-page="slop">slop</a>
     </div>
 
     <main id="main-content">
@@ -357,12 +360,32 @@
                 <div id="blog-list-container" class="blog-list fade-in"></div>
             </div>
 
-            <div id="blog-post" style="display:none;">
+            <div id="blog-post" class="post-view" style="display:none;">
                 <a href="/blog" class="blog-back fade-in" data-page="blog">
                     <span data-icon="backArrow" data-icon-size="16"></span>
                     <span>Back to posts</span>
                 </a>
                 <article id="blog-post-content" class="fade-in"></article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════════════════
+         Page: Slop (AI-written work; the blog's elements under a slop- prefix)
+         ═══════════════════════════════════ -->
+    <section id="page-slop" class="page-section" aria-label="Slop">
+        <div class="page-container">
+            <div id="slop-listing">
+                <nav id="slop-tag-filter" class="tag-filter" aria-label="Filter slop by tag"></nav>
+                <div id="slop-list-container" class="blog-list fade-in"></div>
+            </div>
+
+            <div id="slop-post" class="post-view" style="display:none;">
+                <a href="/slop" class="blog-back fade-in" data-page="slop">
+                    <span data-icon="backArrow" data-icon-size="16"></span>
+                    <span>Back to slop</span>
+                </a>
+                <article id="slop-post-content" class="fade-in"></article>
             </div>
         </div>
     </section>

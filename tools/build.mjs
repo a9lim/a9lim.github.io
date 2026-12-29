@@ -16,7 +16,7 @@ const DIST = join(ROOT, 'dist');
 const BUILD = join(ROOT, '.build');
 const SITE = 'https://a9l.im';
 
-// draft/ mirrors content/ (draft/posts/, draft/projects/, draft/home/) and is
+// draft/ mirrors content/ (draft/posts/, draft/slop/, draft/projects/, draft/home/) and is
 // read only when DRAFTS=1 — ./dev.sh sets it, ./deploy.sh and `npm test`
 // clear it. A draft file shadows the content/ file with the same slug, so a
 // draft is either a new entry or a preview of a revision. Nothing under draft/
@@ -77,11 +77,11 @@ function escXml(s) {
 // by the blog client, the worker's edge SSR, and this build.
 
 // ═══ content/ pipeline ═══
-// content/ is the hand-edited source of truth for blog posts, project
-// cards, and homepage copy. This section parses it and emits the derived
-// artifacts (posts.json, src/projects.js, .build/content.generated.mjs, discovery
-// files, and submodule SEO metadata). Canonical post markdown is served from
-// content/posts/ directly; no stripped duplicate tree is generated.
+// content/ is the hand-edited source of truth for posts, project cards, and
+// homepage copy. This section parses it and emits the derived artifacts
+// (posts.json, src/projects.js, .build/content.generated.mjs, discovery files,
+// and submodule SEO metadata). Canonical post markdown is served from
+// content/{posts,slop}/ directly; no stripped duplicate tree is generated.
 // Generated files carry a banner — edit content/, never them.
 
 function fmValue(v) {
@@ -178,7 +178,20 @@ function checkTagList(tags, field, source) {
   if (!Array.isArray(tags)) throw new Error(`${source}: ${field} must be a list`);
 }
 
-// --- posts: content/posts/*.md → posts.json ---
+// --- posts: content/{posts,slop}/*.md → posts.json ---
+//
+// Two sections share one post pipeline: the blog (content/posts/, a9's own
+// writing, at /blog/{slug}) and slop (content/slop/, AI-written work such as
+// the agent-produced papers, at /slop/{slug}). The section is where the file
+// lives, not a frontmatter field, so a post can't be filed under one and
+// served from the other. `dir` is the public path of the markdown,
+// /content/{dir}/{slug}.md, which the client and the Worker's SSR both fetch.
+// Slugs are unique across sections: /blog/{slug} redirects to /slop/{slug}
+// (and back) when the post lives in the other one.
+const SECTIONS = {
+  blog: { name: 'Blog', dir: 'posts' },
+  slop: { name: 'Slop', dir: 'slop' },
+};
 
 /**
  * Parse a post's `links:` frontmatter list. Each entry is `label | href`.
@@ -198,10 +211,18 @@ function postLinks(value, source) {
   });
 }
 
-const postEntries = contentSlugs('content/posts')
-  .map(slug => loadContent('content/posts', slug))
-  .sort((a, b) => (a.meta.date < b.meta.date ? 1 : -1));
+const postEntries = [];
+for (const [section, { dir }] of Object.entries(SECTIONS)) {
+  if (!existsSync(join(ROOT, 'content', dir))) continue;
+  for (const slug of contentSlugs(`content/${dir}`)) {
+    const other = postEntries.find(p => p.slug === slug);
+    if (other) throw new Error(`content/${dir}/${slug}.md: slug already used by ${other.rel} — post slugs are unique across sections`);
+    postEntries.push({ ...loadContent(`content/${dir}`, slug), section });
+  }
+}
+postEntries.sort((a, b) => (a.meta.date < b.meta.date ? 1 : -1));
 const postEntryBySlug = new Map(postEntries.map(p => [p.slug, p]));
+const postPath = p => `/${p.section}/${p.slug}`;
 
 // --- papers: body generated from the LaTeX source in papers/<repo> ---
 //
@@ -257,6 +278,7 @@ for (const p of postEntries) {
   checkTagList(p.meta.tag, 'tag', p.rel);
   posts.push({
     slug: p.slug,
+    section: p.section,
     ...(p.draft && { draft: true }),
     title: p.meta.title,
     date: p.meta.date,
@@ -272,7 +294,8 @@ for (const p of postEntries) {
 }
 emit('posts.json', JSON.stringify(posts, null, 2) + '\n');
 const draftPostCount = posts.filter(p => p.draft).length;
-console.log(`posts.json: ${posts.length} posts (from content/posts/${draftPostCount ? `, ${draftPostCount} from draft/posts/` : ''})`);
+const sectionCounts = Object.keys(SECTIONS).map(k => `${posts.filter(p => p.section === k).length} ${k}`).join(', ');
+console.log(`posts.json: ${posts.length} posts (${sectionCounts}${draftPostCount ? `; ${draftPostCount} from draft/` : ''})`);
 
 // Paper posts: stage-assets copied the frontmatter-only source verbatim, so
 // overwrite it with frontmatter + generated body. The blog client, Worker SSR,
@@ -280,7 +303,7 @@ console.log(`posts.json: ${posts.length} posts (from content/posts/${draftPostCo
 for (const p of postEntries) {
   if (p.meta.paper == null) continue;
   const front = readText(p.rel).trimEnd();
-  emit(`content/posts/${p.slug}.md`, `${front}\n\n${p.body}\n`);
+  emit(`content/${SECTIONS[p.section].dir}/${p.slug}.md`, `${front}\n\n${p.body}\n`);
 }
 for (const [dest, src] of paperPdfs) emitBinary(dest, src);
 if (paperPdfs.length) {
@@ -632,7 +655,7 @@ ${views}
 const site = homeCards['site'].meta;
 for (const req of ['titleShort', 'title', 'description', 'ogImageAlt',
   'discoveryDescription', 'aboutIntro', 'updated', 'simsTitle', 'simsDesc',
-  'projectsTitle', 'projectsDesc', 'blogTitle', 'blogDesc']) {
+  'projectsTitle', 'projectsDesc', 'blogTitle', 'blogDesc', 'slopTitle', 'slopDesc']) {
   if (site[req] == null) throw new Error(homeCards['site'].rel + ': missing ' + req);
 }
 
@@ -640,6 +663,7 @@ const ROUTE_META_GEN = {
   '/sims': { title: site.simsTitle, desc: site.simsDesc, ogTitle: site.simsTitle },
   '/projects': { title: site.projectsTitle, desc: site.projectsDesc, ogTitle: site.projectsTitle },
   '/blog': { title: site.blogTitle, desc: site.blogDesc, ogTitle: site.blogTitle },
+  '/slop': { title: site.slopTitle, desc: site.slopDesc, ogTitle: site.slopTitle },
 };
 
 const HOME_META_GEN = {
@@ -747,9 +771,10 @@ function itemList(list) {
 const simsData = projectsData.filter(p => !p.external);
 const projsData = projectsData.filter(p => p.external);
 
-const blogMeta = {};
+const postMeta = {};
 for (const p of posts) {
-  blogMeta[p.slug] = {
+  postMeta[p.slug] = {
+    section: p.section,
     title: `${p.title} | a9l.im`,
     desc: p.excerpt,
     ogTitle: `${p.title} | a9l.im`,
@@ -759,13 +784,15 @@ for (const p of posts) {
 {
   const mod = `// GENERATED by tools/build.mjs from content/ — do not hand-edit.
 // Browser-side metadata for SPA navigation. The Worker consumes the same
-// ROUTE_META and BLOG_META values from .build/content.generated.mjs.
+// ROUTE_META, SECTIONS and POST_META values from .build/content.generated.mjs.
 
 export const HOME_META = ${JSON.stringify(HOME_META_GEN, null, 2)};
 
 export const ROUTE_META = ${JSON.stringify(ROUTE_META_GEN, null, 2)};
 
-export const BLOG_META = ${JSON.stringify(blogMeta, null, 2)};
+export const SECTIONS = ${JSON.stringify(SECTIONS, null, 2)};
+
+export const POST_META = ${JSON.stringify(postMeta, null, 2)};
 `;
   emit('src/route-meta.js', mod);
   console.log('src/route-meta.js: generated SPA metadata');
@@ -779,7 +806,9 @@ export const BLOG_META = ${JSON.stringify(blogMeta, null, 2)};
 
 export const ROUTE_META = ${JSON.stringify(ROUTE_META_GEN, null, 2)};
 
-export const BLOG_META = ${JSON.stringify(blogMeta, null, 2)};
+export const SECTIONS = ${JSON.stringify(SECTIONS, null, 2)};
+
+export const POST_META = ${JSON.stringify(postMeta, null, 2)};
 
 export const SIMS_SSR = ${JSON.stringify(ssrGrid(simsData))};
 
@@ -865,13 +894,15 @@ const llms = [
   '',
   discoveryList(shippedProjects),
   '',
-  '## Blog',
-  '',
-  ...posts.map(p => `- [${p.title}](${SITE}/blog/${p.slug}): ${p.excerpt}`),
-  '',
+  ...Object.entries(SECTIONS).flatMap(([key, { name }]) => [
+    `## ${name}`,
+    '',
+    ...posts.filter(p => p.section === key).map(p => `- [${p.title}](${SITE}${postPath(p)}): ${p.excerpt}`),
+    '',
+  ]),
   '## Full documentation',
   '',
-  `- [llms-full.txt](${SITE}/llms-full.txt): Expanded simulation documentation and complete blog posts`,
+  `- [llms-full.txt](${SITE}/llms-full.txt): Expanded simulation documentation and complete posts`,
   '',
 ].join('\n');
 emit('llms.txt', llms);
@@ -917,6 +948,7 @@ const staticRoutes = [
   { path: '/sims',     lastmod: site.updated, changefreq: 'monthly', priority: 0.8 },
   { path: '/projects', lastmod: site.updated, changefreq: 'monthly', priority: 0.8 },
   { path: '/blog',     lastmod: site.updated, changefreq: 'monthly', priority: 0.8 },
+  { path: '/slop',     lastmod: site.updated, changefreq: 'monthly', priority: 0.8 },
   ...simDocs.map(doc => ({ path: simPath(doc), lastmod: doc.meta.updated, changefreq: 'monthly', priority: 0.9 })),
 ];
 
@@ -924,9 +956,9 @@ for (const r of staticRoutes) {
   add(r.path, r.lastmod, IMAGE_MAP[r.path] || null, r.changefreq, r.priority, IMAGE_CAPTIONS[r.path] || null);
 }
 
-// 2. Blog posts (loaded from content/posts/ above)
+// 2. Posts, both sections (loaded above)
 for (const p of posts) {
-  add(`/blog/${p.slug}`, p.updated || p.date, null, 'yearly', 0.6);
+  add(postPath(p), p.updated || p.date, null, 'yearly', 0.6);
 }
 
 // --- generate sitemap ---
@@ -956,6 +988,15 @@ emit('sitemap.xml', renderUrlset(urls));
 console.log(`sitemap.xml: ${urls.length} URLs`);
 
 // --- generate feed.xml (RSS 2.0) ---
+//
+// One feed for both sections. A slop item carries the section as its first
+// category, so a reader can filter it out, and the Atom entry names the
+// post's own authors where it lists them.
+
+function feedCategories(p) {
+  const tags = (Array.isArray(p.tag) ? p.tag : [p.tag]).filter(Boolean);
+  return p.section === 'blog' ? tags : [p.section, ...tags.filter(t => t !== p.section)];
+}
 
 const postItems = posts.map(p => {
   const mdSrc = postEntryBySlug.get(p.slug).body;
@@ -963,10 +1004,10 @@ const postItems = posts.map(p => {
   const firstPara = p.excerpt || mdSrc.split(/\n\n/)[0].replace(/[*_`\[\]()#>!]/g, '').trim();
   return `    <item>
       <title>${escXml(p.title)}</title>
-      <link>${SITE}/blog/${p.slug}</link>
-      <guid isPermaLink="true">${SITE}/blog/${p.slug}</guid>
+      <link>${SITE}${postPath(p)}</link>
+      <guid isPermaLink="true">${SITE}${postPath(p)}</guid>
       <pubDate>${rfc2822(p.date)}</pubDate>
-      ${(Array.isArray(p.tag) ? p.tag : [p.tag]).filter(Boolean).map(t => `<category>${escXml(t)}</category>`).join('\n      ')}
+      ${feedCategories(p).map(t => `<category>${escXml(t)}</category>`).join('\n      ')}
       <description>${escXml(firstPara)}</description>
       <content:encoded><![CDATA[${htmlContent}]]></content:encoded>
     </item>`;
@@ -1007,17 +1048,17 @@ const atomEntries = posts.map(p => {
   const mdSrc = postEntryBySlug.get(p.slug).body;
   const htmlContent = parseMarkdown(mdSrc);
   const firstPara = p.excerpt || mdSrc.split(/\n\n/)[0].replace(/[*_`\[\]()#>!]/g, '').trim();
-  const categories = (Array.isArray(p.tag) ? p.tag : [p.tag]).filter(Boolean).map(t => `    <category term="${escXml(t)}"/>`).join('\n');
+  const categories = feedCategories(p).map(t => `    <category term="${escXml(t)}"/>`).join('\n');
+  const authors = (p.authors || ['a9lim']).map(name => name === 'a9lim'
+    ? `    <author>\n      <name>a9lim</name>\n      <uri>${SITE}/</uri>\n    </author>`
+    : `    <author>\n      <name>${escXml(String(name))}</name>\n    </author>`).join('\n');
   return `  <entry>
     <title>${escXml(p.title)}</title>
-    <link href="${SITE}/blog/${p.slug}" rel="alternate"/>
-    <id>${SITE}/blog/${p.slug}</id>
+    <link href="${SITE}${postPath(p)}" rel="alternate"/>
+    <id>${SITE}${postPath(p)}</id>
     <published>${isoTimestamp(p.date)}</published>
     <updated>${isoTimestamp(p.updated || p.date)}</updated>
-    <author>
-      <name>a9lim</name>
-      <uri>${SITE}/</uri>
-    </author>
+${authors}
     <summary>${escXml(firstPara)}</summary>${categories ? '\n' + categories : ''}
     <content type="html"><![CDATA[${htmlContent}]]></content>
   </entry>`;
@@ -1067,11 +1108,13 @@ for (const doc of simDocs) {
   llmsParts.push('---', '', doc.body.trim(), '');
 }
 
-// Blog posts
-llmsParts.push('---', '', '# Blog Posts', '');
-for (const p of posts) {
-  llmsParts.push(`## ${p.title}`, '', `*${p.date}*`, '');
-  llmsParts.push(postEntryBySlug.get(p.slug).body.trim(), '');
+// Posts, one part per section
+for (const [key, { name }] of Object.entries(SECTIONS)) {
+  llmsParts.push('---', '', `# ${name}`, '');
+  for (const p of posts.filter(q => q.section === key)) {
+    llmsParts.push(`## ${p.title}`, '', `*${p.date}*${p.authors ? ` · ${p.authors.join(', ')}` : ''}`, '');
+    llmsParts.push(postEntryBySlug.get(p.slug).body.trim(), '');
+  }
 }
 
 emit('llms-full.txt', llmsParts.join('\n'));

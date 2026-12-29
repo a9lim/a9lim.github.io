@@ -1,14 +1,18 @@
-// ─── Blog Listing & Post Rendering ───
-// Fetches posts.json for the listing and canonical .md files from content/posts/.
-// Caches both in memory. Shows shimmer skeletons during loads.
+// ─── Post Listing & Post Rendering ───
+// Serves both post sections, the blog (/blog) and slop (/slop). Each section
+// has its own page in index.html with the same elements under its own id
+// prefix (#blog-listing, #slop-listing, …), which main.js collects into the
+// `els` bundle passed in here. Fetches posts.json once for every section and
+// the canonical .md from /content/{SECTIONS[section].dir}/. Caches both in
+// memory. Shows shimmer skeletons during loads.
 
 import { parseMarkdown, stripFrontmatter } from './markdown.js';
 import { triggerFadeIns } from './animations.js';
+import { SECTIONS } from './route-meta.js';
 
-let postsCache = null;   // posts.json result (fetched once)
-const mdCache = {};      // slug -> raw markdown text
+let postsCache = null;   // posts.json result, every section (fetched once)
+const mdCache = {};      // slug -> raw markdown text (slugs are unique across sections)
 let katexLoaded = false;
-let _activeTag = null;        // ?tag= slug narrowing the listing, or null
 
 const FETCH_TIMEOUT = 10000;
 const KATEX_VERSION = '0.16.11';
@@ -115,32 +119,21 @@ function clearNode(node) {
     while (node && node.firstChild) node.removeChild(node.firstChild);
 }
 
-function renderListingError($, msg) {
-    clearNode($.blogListCt);
+function renderListingNote(els, className, msg) {
+    clearNode(els.listCt);
     const wrap = document.createElement('div');
-    wrap.className = 'blog-error';
+    wrap.className = className;
     const p = document.createElement('p');
     p.textContent = msg;
     wrap.appendChild(p);
-    $.blogListCt.appendChild(wrap);
-    triggerFadeIns(document.getElementById('page-blog'));
-}
-
-function renderListingEmpty($, msg) {
-    clearNode($.blogListCt);
-    const wrap = document.createElement('div');
-    wrap.className = 'blog-empty';
-    const p = document.createElement('p');
-    p.textContent = msg;
-    wrap.appendChild(p);
-    $.blogListCt.appendChild(wrap);
-    triggerFadeIns(document.getElementById('page-blog'));
+    els.listCt.appendChild(wrap);
+    triggerFadeIns(els.page);
 }
 
 /** Listing URL for a filter chip, built from the live URL — as in projects-page.js. */
-function filterHref(slug) {
+function filterHref(section, slug) {
     const url = new URL(window.location.href);
-    url.pathname = '/blog';
+    url.pathname = '/' + section;
     if (slug) url.searchParams.set('tag', slug);
     else url.searchParams.delete('tag');
     return url.pathname + url.search;
@@ -150,9 +143,9 @@ function filterHref(slug) {
  * Chip row above the listing. Slugs come from posts.json (generated from each
  * label at build time); the chip text is the `tag` label at the same index.
  */
-function renderTagFilter($, posts, active) {
-    if (!$.blogTagFilter) return;
-    clearNode($.blogTagFilter);
+function renderTagFilter(els, section, posts, active) {
+    if (!els.tagFilter) return;
+    clearNode(els.tagFilter);
     const index = new Map();
     for (const p of posts) {
         const slugs = p.tagSlugs || [];
@@ -169,8 +162,8 @@ function renderTagFilter($, posts, active) {
     const chip = (slug, label, count) => {
         const a = document.createElement('a');
         a.className = 'tag-chip';
-        a.href = filterHref(slug);
-        a.setAttribute('data-page', 'blog');
+        a.href = filterHref(section, slug);
+        a.setAttribute('data-page', section);
         const isActive = (slug || null) === active;
         if (isActive) {
             a.classList.add('active');
@@ -183,21 +176,21 @@ function renderTagFilter($, posts, active) {
             c.textContent = String(count);
             a.appendChild(c);
         }
-        $.blogTagFilter.appendChild(a);
+        els.tagFilter.appendChild(a);
     };
 
     chip(null, 'all', null);
     for (const [slug, e] of sorted) chip(slug, e.label, e.count);
 }
 
-function renderListingPosts($, posts) {
-    clearNode($.blogListCt);
+function renderListingPosts(els, section, posts) {
+    clearNode(els.listCt);
     for (const p of posts) {
         const { title, tag: tags } = p;
         const a = document.createElement('a');
-        a.href = '/blog/' + p.slug;
+        a.href = '/' + section + '/' + p.slug;
         a.className = 'blog-entry';
-        a.setAttribute('data-page', 'blog');
+        a.setAttribute('data-page', section);
         const dateEl = document.createElement('span');
         dateEl.className = 'blog-date';
         dateEl.textContent = formatDate(p.date);
@@ -222,64 +215,54 @@ function renderListingPosts($, posts) {
                 a.appendChild(tEl);
             }
         }
-        $.blogListCt.appendChild(a);
+        els.listCt.appendChild(a);
     }
-    triggerFadeIns(document.getElementById('page-blog'));
+    triggerFadeIns(els.page);
 }
 
-export async function showBlogListing($, tag) {
-    $.blogListing.style.display = '';
-    $.blogPost.style.display = 'none';
-    _activeTag = tag || null;
+export async function showListing(els, section, tag) {
+    els.listing.style.display = '';
+    els.post.style.display = 'none';
 
     if (!postsCache) {
-        $.blogListCt.innerHTML = skeletonEntries(5);
+        els.listCt.innerHTML = skeletonEntries(5);
         try {
             const res = await fetchWithTimeout('/posts.json', FETCH_TIMEOUT);
             postsCache = await res.json();
         } catch (e) {
-            renderListingError($, e.name === 'AbortError'
+            renderListingNote(els, 'blog-error', e.name === 'AbortError'
                 ? 'Request timed out. Please try again.'
                 : 'Could not load posts.');
             return;
         }
     }
 
-    if (!postsCache.length) {
-        renderListingEmpty($, 'No posts yet.');
+    const posts = postsCache.filter(p => p.section === section);
+    if (!posts.length) {
+        renderListingNote(els, 'blog-empty', 'No posts yet.');
         return;
     }
 
-    renderListingView($);
-
-    triggerFadeIns(document.getElementById('page-blog'));
+    // Chip row + the posts surviving the active filter. An unknown slug
+    // (stale link, hand-typed) filters to nothing rather than silently
+    // showing everything — the chip row above is the way back.
+    const active = tag || null;
+    renderTagFilter(els, section, posts, active);
+    const shown = active ? posts.filter(p => (p.tagSlugs || []).includes(active)) : posts;
+    if (!shown.length) renderListingNote(els, 'blog-empty', 'Nothing here with that tag.');
+    else renderListingPosts(els, section, shown);
 }
 
-/** Chip row + the posts surviving the active filter. */
-function renderListingView($) {
-    renderTagFilter($, postsCache, _activeTag);
-    // An unknown slug (stale link, hand-typed) filters to nothing rather than
-    // silently showing everything — the chip row above is the way back.
-    const shown = _activeTag
-        ? postsCache.filter(p => (p.tagSlugs || []).includes(_activeTag))
-        : postsCache;
-    if (!shown.length) {
-        renderListingEmpty($, 'Nothing here with that tag.');
-        return;
-    }
-    renderListingPosts($, shown);
-}
-
-export async function showBlogPost(slug, $) {
-    $.blogListing.style.display = 'none';
-    $.blogPost.style.display = '';
-    $.blogContent.innerHTML = '<div class="skeleton" style="height:24px;width:120px;margin-bottom:12px"></div>'
+export async function showPost(els, section, slug) {
+    els.listing.style.display = 'none';
+    els.post.style.display = '';
+    els.content.innerHTML = '<div class="skeleton" style="height:24px;width:120px;margin-bottom:12px"></div>'
         + '<div class="skeleton" style="height:36px;width:80%;margin-bottom:40px"></div>'
         + '<div class="skeleton" style="height:14px;width:100%;margin-bottom:10px"></div>'
         + '<div class="skeleton" style="height:14px;width:90%;margin-bottom:10px"></div>'
         + '<div class="skeleton" style="height:14px;width:95%;margin-bottom:10px"></div>'
         + '<div class="skeleton" style="height:14px;width:70%"></div>';
-    triggerFadeIns(document.getElementById('page-blog'));
+    triggerFadeIns(els.page);
 
     // Metadata is optional for rendering — post body works without it.
     if (!postsCache) {
@@ -293,13 +276,13 @@ export async function showBlogPost(slug, $) {
 
     if (!mdCache[slug]) {
         try {
-            const res = await fetchWithTimeout('/content/posts/' + encodeURIComponent(slug) + '.md', FETCH_TIMEOUT);
+            const res = await fetchWithTimeout('/content/' + SECTIONS[section].dir + '/' + encodeURIComponent(slug) + '.md', FETCH_TIMEOUT);
             if (!res.ok) throw new Error(res.status);
             mdCache[slug] = await res.text();
         } catch (e) {
             const msg = e.name === 'AbortError' ? 'Request timed out. Please try again.' : 'Post not found.';
-            $.blogContent.innerHTML = '<p class="blog-error">' + escapeHtml(msg) + '</p>';
-            triggerFadeIns(document.getElementById('page-blog'));
+            els.content.innerHTML = '<p class="blog-error">' + escapeHtml(msg) + '</p>';
+            triggerFadeIns(els.page);
             return;
         }
     }
@@ -316,18 +299,18 @@ export async function showBlogPost(slug, $) {
     header += '</div>';
 
     const rendered = parseMarkdown(stripFrontmatter(mdCache[slug]));
-    // Content is from trusted local markdown files (content/posts/*.md), not user input
-    $.blogContent.innerHTML = header + '<div class="blog-content">' + rendered + '</div>';
+    // Content is from trusted local markdown files (content/{posts,slop}/*.md), not user input
+    els.content.innerHTML = header + '<div class="blog-content">' + rendered + '</div>';
 
     if (/\$/.test(mdCache[slug])) {
-        loadKaTeX().then(function () { renderMath($.blogContent); });
+        loadKaTeX().then(function () { renderMath(els.content); });
     }
 
     // Wire up any switcher figures emitted by the markdown parser. Each
     // figure has a `.mode-toggles` + `.mode-btn[data-panel]` group; the
     // shared `_forms.bindModeGroup` handles the sliding indicator and
     // active-state swap. Panel visibility is driven by `.active`.
-    $.blogContent.querySelectorAll('.switcher-figure').forEach(function (fig) {
+    els.content.querySelectorAll('.switcher-figure').forEach(function (fig) {
         var toggles = fig.querySelector('.mode-toggles');
         var panels = fig.querySelectorAll('.switcher-panel');
         if (!toggles || !panels.length || typeof _forms === 'undefined') return;
@@ -337,10 +320,10 @@ export async function showBlogPost(slug, $) {
         });
     });
 
-    bindImageLightbox($.blogContent);
-    manageIframeLifecycle($.blogContent);
+    bindImageLightbox(els.content);
+    manageIframeLifecycle(els.content);
 
-    triggerFadeIns(document.getElementById('page-blog'));
+    triggerFadeIns(els.page);
 }
 
 // Plotly figures inside `iframe` directives each open their own WebGL

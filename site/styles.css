@@ -541,7 +541,7 @@ a {
 /* ═══════════════════════════════════
    Post view
    ═══════════════════════════════════ */
-#blog-post {
+.post-view {
     max-width: var(--post-measure);
     margin: 0 auto;
 }

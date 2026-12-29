@@ -1,4 +1,4 @@
-// The home page's live parts: the three latest posts (posts.json), the deploy
+// The home page's live parts: the three latest blog posts (posts.json), the deploy
 // marker in the footer (home-data.json), and the keyboard cheatsheet. Every
 // card's copy is already in index.html, rendered there from content/home/ by
 // tools/build.mjs. Everything rendered here goes through
@@ -52,7 +52,8 @@ function renderPosts(posts) {
     const root = document.getElementById('home-posts');
     if (!root || !Array.isArray(posts)) return;
     clear(root);
-    const recent = posts.slice(0, 3);
+    // The home list is the blog's; slop has only its own page.
+    const recent = posts.filter(p => p.section === 'blog').slice(0, 3);
     for (const p of recent) {
         const li = el('li', { class: 'home-post' });
         const link = el('a', { href: '/blog/' + p.slug, 'data-page': 'blog', class: 'home-post-link' });
@@ -111,6 +112,7 @@ function initCheatsheet() {
         ['g s', 'sims'],
         ['g p', 'projects'],
         ['g b', 'blog'],
+        ['g l', 'slop'],
         ['t',   'toggle theme'],
         ['?',   'this cheatsheet'],
         ['esc', 'close overlay'],
@@ -176,7 +178,7 @@ function initCheatsheet() {
         // `g <letter>` sequences
         if (gPending) {
             gPending = false; if (gTimer) clearTimeout(gTimer);
-            const map = { h: '/', s: '/sims', p: '/projects', b: '/blog' };
+            const map = { h: '/', s: '/sims', p: '/projects', b: '/blog', l: '/slop' };
             const target = map[e.key.toLowerCase()];
             if (target) { e.preventDefault(); go(target); }
             return;

@@ -1,19 +1,16 @@
 // Content-derived data is generated into the ignored .build/ tree and bundled
 // into the Worker; deploy artifacts never live beside source files.
-import { ROUTE_META, BLOG_META, SIMS_SSR, PROJECTS_SSR, SIMS_ITEMLIST, PROJECTS_ITEMLIST } from '../.build/content.generated.mjs';
+import { ROUTE_META, SECTIONS, POST_META, SIMS_SSR, PROJECTS_SSR, SIMS_ITEMLIST, PROJECTS_ITEMLIST } from '../.build/content.generated.mjs';
 // Markdown rendering shares the client's parser — single source of truth.
 import { parseMarkdown, mdEsc, stripFrontmatter } from '../site/src/markdown.js';
 import { logView } from './analytics.js';
 import { secure } from './http.js';
 import { apiJSON, contributeSurvey } from './surveys.js';
 
-// ROUTE_META / BLOG_META are imported from .build/content.generated.mjs above.
-
-
-
-// SIMS_SSR / PROJECTS_SSR are imported from .build/content.generated.mjs above.
-
+// meta.page names the SPA page the route opens (sims, projects, blog, slop);
+// the post sections' elements carry it as their id prefix (#slop-post, …).
 function rewriteHTML(response, meta) {
+  const page = meta.page;
   return new HTMLRewriter()
     .on('title', {
       element(el) { el.setInnerContent(meta.title); },
@@ -67,69 +64,44 @@ function rewriteHTML(response, meta) {
         }
       },
     })
-    .on('#blog-post-content', {
+    .on(`#${page}-post-content`, {
       element(el) {
         if (meta.ssrContent) {
           el.setInnerContent(meta.ssrContent, { html: true });
         }
       },
     })
-    .on('#blog-post', {
+    .on(`#${page}-post`, {
       element(el) {
         if (meta.ssrContent) el.removeAttribute('style');
       },
     })
-    .on('#blog-listing', {
+    .on(`#${page}-listing`, {
       element(el) {
         if (meta.ssrContent) el.setAttribute('style', 'display:none');
       },
     })
-    .on('#blog-list-container', {
+    .on(`#${page}-list-container`, {
       element(el) {
-        if (meta.ssrBlogList) el.setInnerContent(meta.ssrBlogList, { html: true });
+        if (meta.ssrList) el.setInnerContent(meta.ssrList, { html: true });
       },
     })
     .on('.sims-grid', {
       element(el) {
-        if (meta.canonical === 'https://a9l.im/sims') {
-          el.setInnerContent(SIMS_SSR, { html: true });
-        }
+        if (page === 'sims') el.setInnerContent(SIMS_SSR, { html: true });
       },
     })
     .on('.projects-grid', {
       element(el) {
-        if (meta.canonical === 'https://a9l.im/projects') {
-          el.setInnerContent(PROJECTS_SSR, { html: true });
-        }
+        if (page === 'projects') el.setInnerContent(PROJECTS_SSR, { html: true });
       },
     })
+    // Home is served straight from assets, so every route here opens another page.
     .on('#page-home', {
-      element(el) {
-        if (meta.canonical !== 'https://a9l.im' && meta.canonical !== 'https://a9l.im/') {
-          el.setAttribute('class', 'page-section');
-        }
-      },
+      element(el) { el.setAttribute('class', 'page-section'); },
     })
-    .on('#page-sims', {
-      element(el) {
-        if (meta.canonical === 'https://a9l.im/sims') {
-          el.setAttribute('class', 'page-section active');
-        }
-      },
-    })
-    .on('#page-projects', {
-      element(el) {
-        if (meta.canonical === 'https://a9l.im/projects') {
-          el.setAttribute('class', 'page-section active');
-        }
-      },
-    })
-    .on('#page-blog', {
-      element(el) {
-        if (meta.canonical === 'https://a9l.im/blog' || meta.canonical.startsWith('https://a9l.im/blog/')) {
-          el.setAttribute('class', 'page-section active');
-        }
-      },
+    .on(`#page-${page}`, {
+      element(el) { el.setAttribute('class', 'page-section active'); },
     })
     .transform(response);
 }
@@ -171,29 +143,41 @@ export default {
       return Response.redirect(`${origin}${target}${renamed[2] || ''}${url.search}`, 308);
     }
 
+    // Post sections: /blog/{slug} (a9's writing) and /slop/{slug} (AI-written
+    // work). A slug lives in exactly one section, so a path through the other
+    // redirects to it; that keeps the papers' old /blog/ links working.
+    const postRoute = pathname.match(/^\/(blog|slop)\/(.*)$/);
+    if (postRoute) {
+      const [, section, slug] = postRoute;
+      if (!slug) return Response.redirect(`${origin}/${section}${url.search}`, 308);
+      const home = POST_META[slug]?.section;
+      if (home && home !== section) return Response.redirect(`${origin}/${home}/${slug}${url.search}`, 308);
+    }
+
     // Root SPA routes — serve index.html with per-route meta injection
-    if (pathname === '/sims' || pathname === '/projects' || pathname === '/blog' || pathname.startsWith('/blog/')) {
+    if (pathname === '/sims' || pathname === '/projects' || pathname === '/blog' || pathname === '/slop' || postRoute) {
       const response = await env.ASSETS.fetch(new URL('/index.html', origin));
 
       let meta;
-      if (pathname.startsWith('/blog/')) {
-        const slug = pathname.slice(6);
-        meta = BLOG_META[slug];
+      if (postRoute) {
+        const [, section, slug] = postRoute;
+        const sectionName = SECTIONS[section].name;
+        meta = POST_META[slug];
         if (!meta) {
           const pretty = slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
           meta = {
             title: `${pretty} | a9l.im`,
-            desc: 'Writeups on LLM interpretability, computational science, and the tools and simulations behind this site.',
+            desc: ROUTE_META[`/${section}`].desc,
             ogTitle: `${pretty} | a9l.im`,
           };
         }
-        meta = { ...meta, canonical: `https://a9l.im${pathname}`, ogType: 'article' };
+        meta = { ...meta, page: section, canonical: `https://a9l.im${pathname}`, ogType: 'article' };
 
         // SSR: fetch markdown and render to HTML for crawlers
-        if (slug && !slug.includes('/') && !slug.includes('..')) {
+        if (!slug.includes('/') && !slug.includes('..')) {
           try {
             const [mdRes, postsRes] = await Promise.all([
-              env.ASSETS.fetch(new URL(`/content/posts/${slug}.md`, origin)),
+              env.ASSETS.fetch(new URL(`/content/${SECTIONS[section].dir}/${slug}.md`, origin)),
               env.ASSETS.fetch(new URL('/posts.json', origin)),
             ]);
             if (mdRes.ok) {
@@ -244,14 +228,14 @@ export default {
                           image: 'https://a9l.im/og-image.webp?v=20261111',
                           author: { '@type': 'Person', '@id': 'https://a9l.im/#person', name: 'a9lim', url: 'https://a9l.im/', sameAs: ['https://github.com/a9lim', 'https://twitter.com/_a9lim'] },
                           publisher: { '@type': 'Organization', name: 'a9l.im', url: 'https://a9l.im', logo: { '@type': 'ImageObject', url: 'https://a9l.im/icon-192.png', width: 192, height: 192 } },
-                          isPartOf: { '@type': 'Blog', name: 'a9l.im Blog', url: 'https://a9l.im/blog' },
+                          isPartOf: { '@type': 'Blog', name: `a9l.im ${sectionName}`, url: `https://a9l.im/${section}` },
                           mainEntityOfPage: { '@type': 'WebPage', '@id': meta.canonical },
                         },
                         {
                           '@type': 'BreadcrumbList',
                           itemListElement: [
                             { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://a9l.im' },
-                            { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://a9l.im/blog' },
+                            { '@type': 'ListItem', position: 2, name: sectionName, item: `https://a9l.im/${section}` },
                             { '@type': 'ListItem', position: 3, name: postMeta.title, item: meta.canonical },
                           ],
                         },
@@ -266,8 +250,9 @@ export default {
           } catch (_) { /* SSR failed — client JS will hydrate */ }
         }
       } else {
-        meta = { ...ROUTE_META[pathname], canonical: `https://a9l.im${pathname}` };
-        const pageName = pathname === '/sims' ? 'Simulations' : pathname === '/projects' ? 'Projects' : 'Blog';
+        const page = pathname.slice(1);
+        meta = { ...ROUTE_META[pathname], page, canonical: `https://a9l.im${pathname}` };
+        const pageName = page === 'sims' ? 'Simulations' : page === 'projects' ? 'Projects' : SECTIONS[page].name;
         meta.ssrBreadcrumb = `<a href="/">Home</a> <span aria-hidden="true">\u203a</span> <span>${pageName}</span>`;
         const navElement = {
           '@type': 'SiteNavigationElement',
@@ -277,6 +262,7 @@ export default {
             { '@type': 'WebPage', name: 'Simulations', url: 'https://a9l.im/sims' },
             { '@type': 'WebPage', name: 'Projects', url: 'https://a9l.im/projects' },
             { '@type': 'WebPage', name: 'Blog', url: 'https://a9l.im/blog' },
+            { '@type': 'WebPage', name: 'Slop', url: 'https://a9l.im/slop' },
           ],
         };
         const breadcrumb = {
@@ -306,29 +292,28 @@ export default {
               navElement,
             ],
           });
-        } else if (pathname === '/blog') {
-          // Blog listing SSR — will be overridden below if posts.json loads
-          meta.jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': [breadcrumb, navElement] });
         } else {
+          // Post listing SSR — replaced below once posts.json loads
           meta.jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': [breadcrumb, navElement] });
         }
-        // SSR blog listing from posts.json
-        if (pathname === '/blog') {
+        // SSR a post section's listing from posts.json
+        if (SECTIONS[page]) {
           try {
             const postsRes = await env.ASSETS.fetch(new URL('/posts.json', origin));
             if (postsRes.ok) {
-              const posts = await postsRes.json();
-              meta.ssrBlogList = posts.map(p =>
-                `<article class="blog-post-card"><a href="/blog/${mdEsc(p.slug)}"><h3>${mdEsc(p.title)}</h3><time>${fmtDate(p.date)}</time><p>${mdEsc(p.excerpt || '')}</p></a></article>`
+              const posts = (await postsRes.json()).filter(p => p.section === page);
+              const base = `https://a9l.im/${page}`;
+              meta.ssrList = posts.map(p =>
+                `<article class="blog-post-card"><a href="/${page}/${mdEsc(p.slug)}"><h3>${mdEsc(p.title)}</h3><time>${fmtDate(p.date)}</time><p>${mdEsc(p.excerpt || '')}</p></a></article>`
               ).join('');
-              const blogItems = posts.map((p, i) => ({
-                '@type': 'ListItem', position: i + 1, name: p.title, url: `https://a9l.im/blog/${p.slug}`,
+              const listItems = posts.map((p, i) => ({
+                '@type': 'ListItem', position: i + 1, name: p.title, url: `${base}/${p.slug}`,
               }));
               meta.jsonLd = JSON.stringify({
                 '@context': 'https://schema.org',
                 '@graph': [
-                  { '@type': 'Blog', '@id': 'https://a9l.im/blog', name: 'a9l.im Blog', url: 'https://a9l.im/blog', blogPost: posts.map(p => ({ '@type': 'BlogPosting', headline: p.title, url: `https://a9l.im/blog/${p.slug}`, datePublished: p.date })) },
-                  { '@type': 'ItemList', '@id': 'https://a9l.im/blog#list', itemListElement: blogItems },
+                  { '@type': 'Blog', '@id': base, name: `a9l.im ${pageName}`, url: base, blogPost: posts.map(p => ({ '@type': 'BlogPosting', headline: p.title, url: `${base}/${p.slug}`, datePublished: p.date })) },
+                  { '@type': 'ItemList', '@id': `${base}#list`, itemListElement: listItems },
                   breadcrumb,
                   navElement,
                 ],
