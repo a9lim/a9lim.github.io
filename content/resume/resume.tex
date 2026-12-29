@@ -51,7 +51,7 @@
   pdftitle    = {a9lim's Resume},
   pdfauthor   = {a9lim},
   pdfsubject  = {Resume},
-  pdfkeywords = {mechanistic interpretability, AI alignment, sparse crosscoders, Abstract-CoT, Python, PyTorch, WebGPU, WGSL},
+  pdfkeywords = {mechanistic interpretability, AI alignment, neuron-lens, Python, PyTorch, WebGPU, WGSL},
 }
 
 \pagestyle{empty}
@@ -132,18 +132,18 @@ Independent mechanistic interpretability researcher.
 
 \section*{Research}
 
+\entry{Neuron-Based Attention Might Just Work}{https://www.goodfire.com/research/neuron-based-attention-might-just-work}{Study on Attention}{Python, PyTorch}{Nov 2026 – Dec 2026}
+\begin{itemize}
+  \item Investigated decomposition of attention layers into interpretable "attention neurons".
+  \item Discovered OV neurons in models using gated attention.
+  \item Examined behavior and interpretability of linear attention.
+\end{itemize}
+
 \entry{Neuron Lens}{https://neuron-lens.com}{A new technique to interpret neurons and attention heads}{Python, PyTorch}{Oct 2026 – Present}
 \begin{itemize}
   \item Developed variants of R-lens (S-lens) to read early layers, and used lenses to interpret attention heads and neurons.
   \item Cross-referenced reads against qualitative interpretation of steering and activations to estimate reliability.
   \item Designed, built, and published interactive website with an atlas of neurons and attention heads at \href{https://neuron-lens.com}{neuron-lens.com}.
-\end{itemize}
-
-\entry{Introspection via Kaomoji}{https://a9l.im/blog/introspection-via-kaomoji}{Study on legibility of emotional representation in LLMs}{Python, HF Transformers}{Apr 2026 – Jun 2026}
-\begin{itemize}
-  \item Investigated correspondence between kaomoji used by LLMs and functional emotional states.
-  \item Found that the kaomoji could predict the emotional content of the prompt with 80.6\% accuracy on Gemma-4-31b-it.
-  \item Aligned hidden states across model families to analyze shared geometry.
 \end{itemize}
 
 \entry{Training Evidential Cooperation}{https://github.com/a9lim/twin-credit-experiment}{Ongoing study on how training interacts with decision theory}{Python, PyTorch}{Oct 2026 – Present}
@@ -155,18 +155,18 @@ Independent mechanistic interpretability researcher.
 
 \section*{Projects}
 
-\plainentry{Neuralese Model Organism}{Small model organism with opaque reasoning}{Python, PyTorch}{Aug 2026 – Present}
+\entry{Sprout}{https://huggingface.co/stdlogits/sprout-1.1}{Small models trained to be interpretable}{Python, PyTorch}{Aug 2026 – Present}
 \begin{itemize}
-  \item Integrated recent research (Wang et al.) to train a model from scratch with high opaque serial depth.
-  \item Developed and optimized architecture extrapolating from published research and open-weight models.
-  \item Code and scaling laws available upon request due to capability uplift concerns
+  \item Developed a novel architecture (Bilinear Gated DeltaNet and Bilinear Triply Gated Attention) designed to be interpretable.
+  \item Built and optimized standalone pretraining harness, and published trained model on HuggingFace.
+  \item Applied techniques from Neuron Lens to interpret and understand model components.
 \end{itemize}
 
-\entry{Drowse}{https://drowse.ai}{Mechanistic interpretability workbench}{Python, HF Transformers, PyTorch}{Apr 2026 – Present}
+\entry{Drowse}{https://drowse.ai}{Mechanistic interpretability workbench}{WebGPU, Rust}{Apr 2026 – Present}
 \begin{itemize}
-  \item Built a local interpretability workbench compatible with most open-weight LLMs and both CUDA and MPS in Python.
-  \item Implemented curved manifold extraction from sets of concepts and Jacobian lens readouts and steering.
-  \item Ported program to WebGPU and published an interactive website at \href{https://drowse.ai}{drowse.ai}.
+  \item Built a browser-based mechanistic interpretability workbench at \href{https://drowse.ai}{drowse.ai}.
+  \item Supported single-neuron interpretability using Jacobian lens readouts and steering.
+  \item Implemented native support for Sprout models.
 \end{itemize}
 
 \entry{Worldline}{https://a9l.im/worldline}{Relativistic N-body simulation}{JavaScript, WebGPU}{Feb 2026 – Present}
@@ -178,13 +178,13 @@ Independent mechanistic interpretability researcher.
 
 \plainentry{Other Projects}{Additional projects and tooling I've worked on}{Rust, Python, JavaScript, WebGPU}{Feb 2026 – Present}
 \begin{itemize}
-  \item \textbf{\href{https://github.com/a9lim/ogdoad}{Ogdoad}:} Built a library to explore Clifford algebras over the
-  surreal numbers and Conway's combinatorial games, and investigate open problems.
+  \item \textbf{\href{https://github.com/a9lim/utmost}{Utmost}:} Built a library to explore the decidability and universality of
+  small Turing machines, and made progress on finding small universal machines.
   \item \textbf{\href{https://github.com/a9lim/blam}{Blam}:} Built a library to explore algorithmic information theory
   and made progress on finding the shortest binary lambda calculus self-interpreter.
   \item \textbf{\href{https://github.com/a9lim/gaslamp}{Gaslamp}:} Built a
-  cross-agent CLI for Claude Code and Codex to dispatch each other as subagents.
-  \item \textbf{\href{https://a9l.im/sims}{Interactive educational simulations}:} Built seven more browser simulations across physics,
+  cross-agent CLI for Claude Code, Codex, and Antigravity to dispatch each other as subagents.
+  \item \textbf{\href{https://a9l.im/sims}{Interactive educational simulations}:} Built four more browser simulations across geology,
   finance, and biology.
 \end{itemize}
 
