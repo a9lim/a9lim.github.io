@@ -43,7 +43,7 @@ Deployment is manual through `./deploy.sh`. It builds, deploys with the pinned W
 
 ## Projects
 
-<!-- content:sim-table generated into dist/README.md by tools/build.mjs; edit content/projects/ and projects/{sim}/about.md -->
+<!-- content:sim-table generated into dist/README.md by tools/build.mjs from content/projects/ and projects/{sim}/about.md -->
 | Project | Description |
 |---------|-------------|
 | [Worldline](https://a9l.im/worldline) | Explore relativistic many-body dynamics, electromagnetism, light and scalar fields in nine curated figures, and tilt the plane into spacetime to see the world lines they trace. |

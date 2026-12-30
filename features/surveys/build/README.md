@@ -2,7 +2,7 @@
 
 `generate_data.py` turns the upstream instrument releases into the committed files in
 `features/surveys/data/` and copies the licensed mental-rotation JPEGs into
-`features/surveys/assets/rotation/`. Raw sources stay outside the repository. It needs
+`features/surveys/assets/rotation/`. Raw sources live outside the repository. It needs
 Python 3 with `numpy`, `pandas`, `lxml`, and `openpyxl`.
 
 ```bash

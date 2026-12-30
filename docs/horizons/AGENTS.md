@@ -148,8 +148,8 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   GPT-6.2 Astra, Fable 5.2 and GPT-6 Astra.
 - `openai-2026-11-18/`: the Vega-Lite datasets in
   `https://openai.com/index/research-acceleration-jagged-frontier/` (original
-  18 November OECI v1.1). openai.com refuses scripted fetches (403); read in
-  the browser pane.
+  18 November OECI v1.1). openai.com refuses scripted fetches (403), so these
+  were read in the browser pane.
 - `openai-2026-12-23/`: the 23 December 2026 interim update to the same post
   (OECI v1.3.1, `series.OECI_DEC23`): 41 plotted model configurations (20
   public OpenAI releases and 7 internal OpenAI models, Altair through Gacrux,
@@ -204,11 +204,12 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   Nikola Jurkovic's map, `TH = 3.46 h * exp(0.148 * (AECI - 150))`,
   `https://x.com/nikolaj2030/status/2118777653981507716`.
 
-## Before changing the figure's inputs
+## How the series is built
 
 - The table in `content/home/horizons.md` is the one place the numbers are
-  edited; no fit numbers live anywhere else. A row from a new source needs that source in the construction
-  `series.from_sources` names; a new construction is a new function there.
+  edited; no fit numbers live anywhere else. `python series.py` reports a
+  row from a source outside the construction `series.from_sources` names as
+  DIFFERENT; each construction is a function there.
 - The content file dates measured models by public release and AECI points
   by the chart's internal dates.
 - The series is frontier models only (a9, 4 December): a model enters if no
@@ -219,8 +220,9 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
 - Every AECI comes from one fit. METR's chart (21 points), the card (6
   November), Anthropic's 4 December chart and the 11 December risk update
   (published as numbers on 15 December) are four refits, and each widens the
-  top, so a new fit replaces a whole column rather than splicing into one. Where the newest fit doesn't
-  score a model, carry its last score across by a bridge: the line between
+  top, so a new fit replaces a whole column rather than splicing into one. A model
+  the newest fit doesn't score keeps its last score, carried across by a
+  bridge: the line between
   the two fits through the models both score, over the range of the models
   it carries (a9, 15 December; `series.BRIDGE`, eight Claude models up to
   157.6 for OpenAI's pairs up to 160.2, scatter 0.22). A splice would put
@@ -229,9 +231,9 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   whatever its lab (a9, 4 December); those off the frontier sit in the
   calibration table. Anthropic's GPT-4 is the June 2023 snapshot and its Opus
   4.1 runs without thinking, so neither pairs with a v1.1 run.
-- New names go in `series.REGISTRY`, checkpoint identities in
-  `series.PAIRINGS`. Pre-release snapshots (Model 3) stay out of
-  `series.PUBLIC`, or a pairing compares two snapshots.
+- Names live in `series.REGISTRY`, checkpoint identities in
+  `series.PAIRINGS`. `series.PUBLIC` leaves out pre-release snapshots
+  (Model 3), since with one in it a pairing would compare two snapshots.
 - A map extrapolates only as far as its calibration reaches: v1.1's stops at
   163.7 on the bridged 15 December scores (the early Mythos Preview; 160.2
   on the 4 December fit with every lab's pairs, 157.6 with Claude's; 162 on
@@ -260,7 +262,7 @@ Retrieved 2026-11-11 unless dated; local copies in `data/`.
   so intervals and AICc gaps are too confident. The points' own uncertainty
   is in the bars, not the fit's intervals (Model 4 240 h, 67 to 2,100).
 - The map is one straight line; its interval covers slope and level, not
-  shape. No curves with more than four parameters, except the piecewise
+  shape. The curves have at most four parameters, except the piecewise
   exponential (six counting its knots, which AICc charges for): its knots
   land where outside evidence puts the two changes of pace, METR's spring
   2024 drop and Anthropic's October 2025 slope change, and pinning the

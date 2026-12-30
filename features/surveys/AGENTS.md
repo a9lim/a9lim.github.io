@@ -19,13 +19,13 @@ python3 features/surveys/build/generate_data.py --source-dir DIR   # regenerate 
 - `buildBattery(data, config, seed)` takes the top ⌈p·n⌉ items per scale (p = depth, 20–100%) by priority rank, dedupes IPIP items by a hash of their wording, shuffles the personality block from `seed` and inserts two attention items.
 - The API takes one schema-v1 body (consent `2026-07-19`, license `CC0-1.0`, UUID `submission_id`, coarse demographics, ≤ 750 raw responses, the quality flags): 503 without D1, 403 cross-origin, 413/415/400/422 for bad bodies, 429 within five minutes per IP (in memory, never stored), 409 on a repeated id, 201 on insert. The month comes from the server clock.
 
-## Conventions
+## Data and versions
 
-- `schema_version` stays 1 until something ships. Responses are canonical and scores are recomputed, so new keys and norms apply to old sittings and pool rows.
+- `schema_version` is 1, the only version the Worker and `storage.js` accept; with nothing shipped there are no sittings or pool rows of another shape to tell apart. Responses are canonical and scores are recomputed, so new keys and norms apply to old sittings and pool rows without a bump.
 - One NEO profile (`neo300`); shorter batteries are depth samples of it, so every battery nests in one item bank.
 - Only `sex_assigned_at_birth` `female`/`male` selects sex-keyed norm cells; current `gender` never does. Demographics are adult-only and coarse.
-- `data/` and `assets/` change only by regenerating (diff a regeneration in a temporary `--output-dir`); commit both together.
-- New consent text needs a new `consent_version` in the frontend and `worker/surveys.js`.
+- `data/` and `assets/` are generator output, so a regeneration overwrites hand edits; one into a temporary `--output-dir` diffs against the committed files. The rotation items in `data/` point at images in `assets/rotation/`, so the two move together.
+- The Worker accepts only consent `2026-07-19`, so new consent text comes with a new `consent_version` in the frontend and in `worker/surveys.js`.
 
 ## Instruments and licenses
 
@@ -41,5 +41,5 @@ Not usable: ICAR and HMT (gated), HEXACO-PI-R (no public online collection), Sch
 ## Before launch
 
 - The frontend: setup, the item runner (Likert, matrices, rotation), the model card, retakes, export/import, the contribution flow; staging into `dist/surveys/` (the site test then allows `surveys/`), a nav link without `data-page`, sitemap, `_headers` entries, JSON-LD, and a licenses and credits panel.
-- Foundation fixes: the Worker's country allowlist (9-letter truncations) doesn't match the norm cells; the 750-response cap is below a full battery's 850; ability blocks scale with depth to the full banks (~4.5 h at 100%) and should be a fixed-length, information-maximizing subset.
+- Foundation fixes: the Worker's country allowlist (9-letter truncations) doesn't match the norm cells; the 750-response cap is below a full battery's 850; ability blocks scale with depth to the full banks (~4.5 h at 100%), where a fixed-length, information-maximizing subset would bound them.
 - Open: OMIB's license rests on the article; verbal ability (skip, or authored uncalibrated items); a data and privacy page; the not-a-clinical-instrument disclaimer.
