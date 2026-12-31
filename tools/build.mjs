@@ -419,20 +419,6 @@ for (const doc of simDocs) {
   for (const attr of ['property="og:title"', 'name="twitter:title"']) {
     html = setMetaContent(html, attr, doc.meta.title, indexRel);
   }
-  const i18nMetaKeys = {
-    'name="description"': 'meta.description',
-    'property="og:title"': 'meta.ogTitle',
-    'property="og:description"': 'meta.ogDescription',
-    'name="twitter:title"': 'meta.twitterTitle',
-    'name="twitter:description"': 'meta.twitterDescription',
-  };
-  for (const [attr, key] of Object.entries(i18nMetaKeys)) {
-    const tagRe = new RegExp(`<meta(?=[^>]*\\s${regexEsc(attr)}(?:\\s|/?>))[^>]*>`, 'i');
-    const match = html.match(tagRe);
-    if (match && /data-i18n-content="[^"]*"/.test(match[0])) {
-      html = html.replace(tagRe, match[0].replace(/data-i18n-content="[^"]*"/, `data-i18n-content="${key}"`));
-    }
-  }
   if (!/"description"\s*:\s*"[^"]*"/.test(html)) throw new Error(`${indexRel}: missing JSON-LD description`);
   html = html.replace(/("description"\s*:\s*)"[^"]*"/, `$1${JSON.stringify(doc.meta.description)}`);
   if (!/"dateModified"\s*:\s*"[^"]*"/.test(html)) throw new Error(`${indexRel}: missing JSON-LD dateModified`);
@@ -458,26 +444,6 @@ for (const doc of simDocs) {
     `$1${doc.meta.updated}$2`,
   );
   emit(uiRel, ui);
-
-  const stringsRel = `${slug}/i18n/strings.js`;
-  const stringsSource = projectSource(slug, 'i18n/strings.js');
-  if (existsSync(join(ROOT, stringsSource))) {
-    let strings = readText(stringsSource);
-    const values = {
-      'meta.title': `${doc.meta.title} | a9l.im`,
-      'meta.description': doc.meta.description,
-      'meta.ogTitle': doc.meta.title,
-      'meta.ogDescription': doc.meta.description,
-      'meta.twitterTitle': doc.meta.title,
-      'meta.twitterDescription': doc.meta.description,
-    };
-    for (const [key, value] of Object.entries(values)) {
-      const re = new RegExp(`^(\\s*['"]${regexEsc(key)}['"]\\s*:\\s*).*$`, 'm');
-      if (!re.test(strings)) throw new Error(`${stringsRel}: missing English ${key}`);
-      strings = strings.replace(re, `$1${JSON.stringify(value)},`);
-    }
-    emit(stringsRel, strings);
-  }
 }
 console.log(`submodule SEO: ${simDocs.length} about pages synchronized`);
 
@@ -1120,7 +1086,7 @@ for (const [key, { name }] of Object.entries(SECTIONS)) {
 emit('llms-full.txt', llmsParts.join('\n'));
 console.log('llms-full.txt: generated');
 
-// --- fallback-font subsets (the sims' Japanese, Greek, math, arrows) ---
+// --- fallback-font subsets (kana and fullwidth forms, Greek, math, arrows) ---
 
 for (const { rel, bytes } of await buildFontSubsets({ root: ROOT, drafts: DRAFTS })) emitBytes(rel, bytes);
 

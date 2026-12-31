@@ -35,8 +35,8 @@
 }
 
 /* Shippori Mincho 400/500, subset at build time by tools/subset-fonts.mjs to
-   the Japanese text the site prints (the ranges below must match JA_RANGES
-   there). Mincho has no italic; Japanese text is never slanted (base.css). */
+   the Japanese text the site prints, kaomoji's kana and fullwidth forms above
+   all (the ranges below must match JA_RANGES there). Mincho has no italic. */
 @font-face {
   font-family: 'Shippori Mincho';
   font-style: normal;

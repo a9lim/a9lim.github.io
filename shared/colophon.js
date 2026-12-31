@@ -93,13 +93,13 @@ var _colophon = (function () {
 
     // ── Colophon ──
 
-    var ENGLISH = { play: 'Play', pause: 'Pause', step: 'Step', theme: 'Light or dark', help: 'About and shortcuts' };
+    var LABELS = { play: 'Play', pause: 'Pause', step: 'Step', theme: 'Light or dark', help: 'About and shortcuts' };
 
-    function setPlayIcon(btn, playing, labels) {
+    function setPlayIcon(btn, playing) {
         if (!btn) return;
-        var L = labels || ENGLISH;
-        btn.setAttribute('aria-label', playing ? L.pause : L.play);
-        btn.title = (playing ? L.pause : L.play) + ' (Space)';
+        var label = playing ? LABELS.pause : LABELS.play;
+        btn.setAttribute('aria-label', label);
+        btn.title = label + ' (Space)';
         btn.textContent = '';
         btn.insertAdjacentHTML('afterbegin', playing ? _ICON.pause : _ICON.play); // eslint-disable-line no-unsanitized/method
         btn.setAttribute('aria-pressed', String(!playing));
@@ -117,9 +117,7 @@ var _colophon = (function () {
      * @param {boolean} [opts.playing] - Initial running state.
      * @param {function} [opts.onStep]
      * @param {function} [opts.onHelp]
-     * @param {function} [opts.labels] - Returns { play, pause, step, theme, help } in the page's
-     *   language; called again by relabel() after a language change. English by default.
-     * @returns {{ el: HTMLElement, setPlaying: function(boolean), relabel: function() }}
+     * @returns {{ el: HTMLElement, setPlaying: function(boolean) }}
      */
     function mount(opts) {
         opts = opts || {};
@@ -129,7 +127,6 @@ var _colophon = (function () {
 
         initTheme(opts.themeKey, opts.onTheme);
 
-        var labels = function () { return opts.labels ? opts.labels() : ENGLISH; };
         var playing = opts.playing !== false;
         var wire = function (name, handler) {
             var b = btn(name);
@@ -146,7 +143,7 @@ var _colophon = (function () {
 
         var playBtn = wire('play', opts.onPlay && function () {
             playing = opts.onPlay();
-            setPlayIcon(playBtn, playing, labels());
+            setPlayIcon(playBtn, playing);
         });
         var stepBtn = wire('step', opts.onStep);
         var themeBtn = wire('theme', function () {
@@ -155,24 +152,19 @@ var _colophon = (function () {
         });
         var helpBtn = wire('help', opts.onHelp);
 
-        var relabel = function () {
-            var L = labels();
-            setPlayIcon(playBtn, playing, L);
-            var name = function (b, text, key) {
-                if (!b) return;
-                b.setAttribute('aria-label', text);
-                b.title = key ? text + ' (' + key + ')' : text;
-            };
-            name(stepBtn, L.step);
-            name(themeBtn, L.theme, 'T');
-            name(helpBtn, L.help, '?');
+        var name = function (b, text, key) {
+            if (!b) return;
+            b.setAttribute('aria-label', text);
+            b.title = key ? text + ' (' + key + ')' : text;
         };
-        relabel();
+        setPlayIcon(playBtn, playing);
+        name(stepBtn, LABELS.step);
+        name(themeBtn, LABELS.theme, 'T');
+        name(helpBtn, LABELS.help, '?');
 
         return {
             el: el,
-            setPlaying: function (p) { playing = p; setPlayIcon(playBtn, p, labels()); },
-            relabel: relabel,
+            setPlaying: function (p) { playing = p; setPlayIcon(playBtn, p); },
         };
     }
 

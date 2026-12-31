@@ -788,21 +788,6 @@ html:has(> .sim-body) { overflow: hidden; }
     transition: background-color 0.5s var(--ease-out);
 }
 
-/* ─── Japanese labels ─── */
-/* Mincho has no true italic, so Japanese text is never slanted synthetically
-   (Latin runs keep Newsreader's real italic); labels are set at 500 and tracked. */
-:lang(ja) {
-    font-synthesis-style: none;
-}
-
-:lang(ja) .group-label,
-:lang(ja) .about-group-label,
-:lang(ja) .panel-hint {
-    font-style: normal;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-}
-
 /* ─── Canvas Cursor ─── */
 .cursor-grab { cursor: grab; }
 .cursor-grab:active { cursor: grabbing; }
@@ -896,8 +881,6 @@ html:has(> .sim-body) { overflow: hidden; }
     color: var(--text);
     margin-right: 0.35em;
 }
-
-:lang(ja) .caption { font-style: normal; }
 
 /* ─── Reduced Motion ─── */
 @media (prefers-reduced-motion: reduce) {
